@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FormulaWatch</title>
+  <meta name="description" content="Live and replay Formula 1 timing, track map and telemetry powered by the OpenF1 API." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e10600'/%3E%3Cpath d='M7 22l6-12h12l-2 4h-8l-1 2h7l-2 4h-7l-1 2z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="brand-name">Formula<b>Watch</b></span>
+    </div>
+
+    <div class="session-info">
+      <img id="flag" class="country-flag" alt="" hidden />
+      <div>
+        <div id="meetingName" class="meeting-name">—</div>
+        <div id="sessionName" class="session-name">Loading…</div>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <span id="modeBadge" class="badge">—</span>
+      <span id="trackStatus" class="track-status" data-status="NONE">—</span>
+      <div class="stat"><span class="stat-label">Lap</span><span id="lapCounter" class="stat-value">—</span></div>
+      <div class="stat"><span class="stat-label" id="clockLabel">Time</span><span id="clock" class="stat-value mono">—</span></div>
+    </div>
+
+    <div id="weather" class="weather"></div>
+
+    <div class="top-actions">
+      <button id="pickSessionBtn" class="btn">Sessions</button>
+      <button id="authBtn" class="btn btn-ghost" title="OpenF1 account (needed for real-time data)">Sign in</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="layout">
+    <section class="panel tower-panel" aria-label="Timing tower">
+      <div class="tower-head">
+        <span class="c-pos">Pos</span>
+        <span class="c-drv">Driver</span>
+        <span class="c-gap" id="gapHead">Gap</span>
+        <span class="c-int">Int</span>
+        <span class="c-last">Last</span>
+        <span class="c-best">Best</span>
+        <span class="c-tyre">Tyre</span>
+        <span class="c-pit">Pit</span>
+      </div>
+      <div id="tower" class="tower"></div>
+    </section>
+
+    <section class="panel map-panel" aria-label="Track map">
+      <canvas id="map"></canvas>
+      <div id="fastestLap" class="map-overlay"></div>
+    </section>
+
+    <section class="panel telemetry-panel" aria-label="Driver telemetry">
+      <div id="telemetry" class="telemetry">
+        <p class="empty">Pick a driver on the timing tower or the map to see their telemetry.</p>
+      </div>
+    </section>
+
+    <section class="panel rc-panel" aria-label="Race control">
+      <h2 class="panel-title">Race control</h2>
+      <ol id="raceControl" class="rc-list"></ol>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <div id="replayControls" class="replay-controls" hidden>
+      <button id="back30" class="btn btn-icon" title="Back 30s (←)">⏪</button>
+      <button id="playPause" class="btn btn-icon btn-primary" title="Play / pause (space)">▶</button>
+      <button id="fwd30" class="btn btn-icon" title="Forward 30s (→)">⏩</button>
+      <div class="scrubber">
+        <div id="lapTicks" class="lap-ticks"></div>
+        <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Playback position" />
+      </div>
+      <span id="playTime" class="mono play-time">00:00:00</span>
+      <label class="speed">
+        <span class="sr-only">Speed</span>
+        <select id="speed">
+          <option value="1">1×</option>
+          <option value="2">2×</option>
+          <option value="5">5×</option>
+          <option value="10">10×</option>
+          <option value="20">20×</option>
+        </select>
+      </label>
+    </div>
+    <div id="liveControls" class="live-controls" hidden>
+      <span class="live-dot"></span>
+      <span>Live</span>
+      <label>Delay
+        <select id="delay">
+          <option value="3000">3s</option>
+          <option value="6000" selected>6s</option>
+          <option value="10000">10s</option>
+          <option value="20000">20s</option>
+          <option value="45000">45s</option>
+        </select>
+      </label>
+    </div>
+    <span id="apiStatus" class="api-status mono"></span>
+  </footer>
+
+  <dialog id="sessionDialog" class="dialog">
+    <form method="dialog" class="dialog-inner">
+      <div class="dialog-head">
+        <h2>Choose a session</h2>
+        <button class="btn btn-ghost" value="cancel" aria-label="Close">✕</button>
+      </div>
+      <div class="picker">
+        <label>Season <select id="yearSelect"></select></label>
+        <div id="meetingList" class="meeting-list"></div>
+        <div id="sessionList" class="session-list"></div>
+      </div>
+      <button type="button" id="goLiveBtn" class="btn btn-primary">Jump to latest / live session</button>
+    </form>
+  </dialog>
+
+  <dialog id="authDialog" class="dialog">
+    <form id="authForm" class="dialog-inner">
+      <div class="dialog-head">
+        <h2>OpenF1 account</h2>
+        <button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button>
+      </div>
+      <p class="hint">Historical data is free. Real-time data during a session needs an
+        <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a> account. Your credentials go only to
+        <code>api.openf1.org</code>. The access token is kept for this browser tab only.</p>
+      <label>Username <input name="username" autocomplete="username" required /></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+      <p id="authError" class="error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="logoutBtn" class="btn btn-ghost" hidden>Sign out</button>
+        <button class="btn btn-primary">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
