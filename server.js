@@ -18,13 +18,17 @@ const types = {
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
+  let file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
   if (!file.startsWith(root)) {
     res.writeHead(403).end();
     return;
   }
   try {
-    const body = await readFile(file);
+    // Clean URLs like Vercel's: /f1-live-tracker serves f1-live-tracker.html.
+    const body = await readFile(file).catch(err => {
+      if (err.code === 'ENOENT' && !extname(file)) return readFile(file + '.html').then(data => { file += '.html'; return data; });
+      throw err;
+    });
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(body);
   } catch {
