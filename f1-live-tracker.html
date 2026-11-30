@@ -456,6 +456,14 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 .phase-tick::after { content: ""; position: absolute; left: 50%; top: 14px; width: 1px; height: 26px; background: var(--line-strong); }
 
 /* ---------- Lap duel ---------- */
+.duel-import { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--line-strong); font-size: 14px; font-weight: 500; cursor: pointer; }
+.duel-import:hover { border-color: var(--muted); }
+.duel-import input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.duel-import:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.duel-note { margin: -8px 0 16px; padding: 10px 14px; border: 1px solid var(--line-strong); border-left: 3px solid var(--green);
+  font-size: 14px; color: var(--ink-2); background: var(--panel); }
+.duel-note.warn { border-left-color: #f2c94c; }
 .duel { position: fixed; inset: 0; z-index: 7; overflow: auto; background: var(--page); }
 .duel-open body { overflow: hidden; }
 .duel-inner { max-width: 1600px; margin: 0 auto; padding: 24px var(--gutter) 110px; }
@@ -703,8 +711,13 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
         <span class="duel-vs">vs</span>
         <label><span class="duel-swatch" id="duelSwatchB"></span><select id="duelB" aria-label="Second driver"></select></label>
       </div>
+      <label class="duel-import" title="Import your lap from an Assetto Corsa replay (.acreplay). The file stays in your browser.">
+        <input type="file" id="acFile" accept=".acreplay">
+        <span>Import Assetto Corsa lap</span>
+      </label>
       <button id="duelClose" class="duel-close" aria-label="Close lap duel">Close</button>
     </header>
+    <p id="duelNote" class="duel-note" role="status" hidden></p>
     <p id="duelState" class="notice" role="status" hidden></p>
     <div class="duel-grid" id="duelBody" hidden>
       <section class="panel duel-map">
@@ -2807,8 +2820,9 @@ function openDuel() {
     return ph ? ` · Q${ph.n}` : '';
   };
   const options = list.map(c => `<option value="${c.n}">${esc(c.d.code)} · ${fmtLap(c.lap.lap_duration)}${phaseOf(c.lap)}</option>`).join('');
-  $('duelA').innerHTML = options;
-  $('duelB').innerHTML = options;
+  const mine = duel.ac ? `<option value="me">You · ${fmtLap(duel.ac.best / 1000)} · Assetto Corsa</option>` : '';
+  $('duelA').innerHTML = mine + options;
+  $('duelB').innerHTML = mine + options;
   // Default to the current top two in qualifying, otherwise the two fastest laps.
   let a = list[0].n, b = list[1].n;
   const rows = state.rows || [];
@@ -2817,9 +2831,16 @@ function openDuel() {
     if (top.length > 1) [a, b] = top;
   }
   if (state.selected != null && list.some(c => c.n === state.selected) && state.selected !== a) b = a, a = state.selected;
-  $('duelA').value = a;
-  $('duelB').value = b;
+  $('duelA').value = duel.ac ? 'me' : a;
+  $('duelB').value = duel.ac ? a : b;
   setText($('duelKind'), feed.store.isQuali ? 'Qualifying · fastest valid laps' : 'Fastest laps');
+  $('duelNote').hidden = !duel.ac;
+  if (duel.ac) {
+    const ok = acTrackMatches(duel.ac, feed.store.session);
+    $('duelNote').className = 'duel-note' + (ok ? '' : ' warn');
+    setText($('duelNote'), ok ? `Your Assetto Corsa lap: ${fmtLap(duel.ac.best / 1000)} at ${duel.ac.track}.`
+      : `Your imported lap is from ${duel.ac.track}, but this session is at ${feed.store.session.circuit_short_name}. Load a session at the same circuit to compare.`);
+  }
   duel.open = true;
   $('duel').hidden = false;
   document.documentElement.classList.add('duel-open');
@@ -2840,7 +2861,7 @@ async function loadDuel() {
   const feed = state.feed;
   const token = ++duel.token;
   const list = duelCandidates();
-  const pick = [Number($('duelA').value), Number($('duelB').value)].map(n => list.find(c => c.n === n));
+  const pick = [$('duelA').value, $('duelB').value].map(v => (v === 'me' ? { n: 'me' } : list.find(c => c.n === Number(v))));
   duel.playing = false;
   duel.tau = 0;
   setDuelPlaying(false);
@@ -2851,7 +2872,8 @@ async function loadDuel() {
   state_.hidden = false;
   setText(state_, 'Loading both laps…');
   try {
-    const laps = await Promise.all(pick.map(c => fetchDuelLap(feed, c)));
+    const laps = await Promise.all(pick.map(c => (c.n === 'me' ? makeAcLap(duel.ac) : fetchDuelLap(feed, c))));
+    if (laps[0].virtual && laps[1].virtual) throw new Error('Pick an F1 driver to compare against.');
     if (token !== duel.token) return;
     duel.laps = laps;
     // Teammates share a colour, so the second car switches to white.
@@ -2860,16 +2882,34 @@ async function loadDuel() {
     laps[0].draw = laps[0].colour;
     $('duelSwatchA').style.background = laps[0].draw;
     $('duelSwatchB').style.background = laps[1].draw;
+    // Sim tracks often put the timing line somewhere else, so line the imported lap up with the F1 lap first.
+    const virt = laps.find(l => l.virtual), real = laps.find(l => !l.virtual);
+    const virtLength = virt ? virt.pts.at(-1).d : 0;
+    duel.shift = virt ? alignVirtualLap(virt, real) : 0;
+    if (virt) {
+      const note = $('duelNote');
+      note.querySelector('.align')?.remove();
+      if (duel.shift) {
+        const span = document.createElement('span');
+        span.className = 'align';
+        const metres = Math.round(Math.abs(duel.shift) * virtLength / 10) * 10;
+        span.textContent = ` Your track's timing line is about ${metres} m ${duel.shift > 0 ? 'before' : 'after'} the real one, so your lap was lined up to start at the F1 line.`;
+        note.append(span);
+        note.hidden = false;
+      }
+    }
     anchorToSectors(laps[0], laps[1]);
     duel.delta = buildDeltaCurve(laps[0], laps[1]);
     state_.hidden = true;
     $('duelBody').hidden = false;
     $('duelTransport').hidden = false;
+    // An imported lap is drawn on the F1 driver's racing line, placed by how far round the lap it is.
+    duel.ref = laps.find(l => !l.virtual);
     renderDuelStatic();
     drawDuel();
   } catch (e) {
     if (token !== duel.token) return;
-    setText(state_, e?.message === 'short' ? 'OpenF1 has no position data for one of these laps.' : errorText(e));
+    setText(state_, e?.message === 'short' ? 'OpenF1 has no position data for one of these laps.' : e?.message && !e.status ? e.message : errorText(e));
   }
 }
 
@@ -2919,7 +2959,13 @@ function timeAt(lap, f) {
   return lap.pts[i].t + (lap.pts[i + 1].t - lap.pts[i].t) * w;
 }
 function posAt(lap, t) {
+  if (lap.virtual && duel.ref) return posAtFrac(duel.ref, fracAt(lap, Math.min(t, lap.lapMs)));
   const [i, w] = seekSorted(lap.pts, 't', Math.min(t, lap.lapMs));
+  const a = lap.pts[i], b = lap.pts[i + 1];
+  return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w };
+}
+function posAtFrac(lap, f) {
+  const [i, w] = seekSorted(lap.pts, 'f', f);
   const a = lap.pts[i], b = lap.pts[i + 1];
   return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w };
 }
@@ -2957,6 +3003,49 @@ function anchorToSectors(a, b) {
   }
 }
 
+// Finds how far the imported lap's start line sits from the F1 timing line by sliding its speed
+// trace around the lap until it best matches the F1 driver's, then rotates the lap to start at the
+// F1 line. The piece before the F1 line moves to the end, so the lap time is unchanged.
+function alignVirtualLap(v, real) {
+  const N = 400;
+  const sample = (lap) => {
+    const out = new Array(N).fill(NaN);
+    let j = 0;
+    for (let k = 0; k < N; k++) {
+      const f = k / N;
+      while (j < lap.tel.length - 2 && lap.tel[j + 1].f < f) j++;
+      out[k] = lap.tel[j]?.speed;
+    }
+    return out;
+  };
+  const a = sample(real), b = sample(v);
+  const norm = (arr) => { const m = arr.reduce((x, y) => x + y, 0) / N; const sd = Math.sqrt(arr.reduce((x, y) => x + (y - m) ** 2, 0) / N) || 1; return arr.map(x => (x - m) / sd); };
+  if (a.some(x => !Number.isFinite(x)) || b.some(x => !Number.isFinite(x))) return 0;
+  const A = norm(a), B = norm(b);
+  let best = 0, bestScore = -Infinity;
+  for (let sh = -Math.round(N * 0.25); sh <= Math.round(N * 0.25); sh++) {
+    let score = 0;
+    for (let k = 0; k < N; k++) score += A[k] * B[(k + sh + N) % N];
+    if (score > bestScore) { bestScore = score; best = sh; }
+  }
+  const s = best / N;
+  if (Math.abs(s) < 0.002) return 0;
+  rotateLap(v, s);
+  return s;
+}
+function rotateLap(lap, s) {
+  const s01 = ((s % 1) + 1) % 1;
+  const tc = timeAt(lap, s01);
+  const move = (q) => {
+    if (q.f >= s01) { q.f -= s01; q.t -= tc; }
+    else { q.f += 1 - s01; q.t += lap.lapMs - tc; }
+  };
+  lap.pts.forEach(move);
+  lap.pts.sort((x, y) => x.t - y.t);
+  lap.tel.forEach(move);
+  lap.tel.sort((x, y) => x.t - y.t);
+}
+
 // Positive values mean the first driver is ahead at that point of the lap.
 function buildDeltaCurve(a, b) {
   const raw = [];
@@ -2980,7 +3069,8 @@ function deltaAt(f) {
 
 function renderDuelStatic() {
   const [a, b] = duel.laps;
-  setText($('duelLapInfo'), `${a.driver.code} lap ${a.row.lap_number} · ${b.driver.code} lap ${b.row.lap_number}`);
+  const lapLabel = l => (l.virtual ? `${l.driver.code} in Assetto Corsa` : `${l.driver.code} lap ${l.row.lap_number}`);
+  setText($('duelLapInfo'), `${lapLabel(a)} · ${lapLabel(b)}`);
   const keys = ['duration_sector_1', 'duration_sector_2', 'duration_sector_3'];
   const cell = (v, o) => {
     if (!Number.isFinite(v)) return '<td>—</td>';
@@ -3030,9 +3120,10 @@ function drawDuel() {
   const dpr = sizeCanvas(mc);
   const ctx = mc.getContext('2d');
   ctx.clearRect(0, 0, mc.width, mc.height);
-  const tf = duelTransform(mc, a.pts, 30 * dpr);
+  const outline = (duel.ref || a).pts;
+  const tf = duelTransform(mc, outline, 30 * dpr);
   ctx.beginPath();
-  a.pts.forEach((p, i) => { const q = tf(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+  outline.forEach((p, i) => { const q = tf(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
   ctx.lineJoin = 'round';
   ctx.strokeStyle = col('line'); ctx.lineWidth = 14 * dpr; ctx.stroke();
   ctx.strokeStyle = col('track'); ctx.lineWidth = 8 * dpr; ctx.stroke();
@@ -3042,7 +3133,7 @@ function drawDuel() {
     let started = false;
     for (const p of lap.pts) {
       if (p.t < tau - 4000 || p.t > Math.min(tau, lap.lapMs)) continue;
-      const q = tf(p);
+      const q = tf(lap.virtual && duel.ref ? posAtFrac(duel.ref, p.f) : p);
       started ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
       started = true;
     }
@@ -3081,9 +3172,9 @@ function drawDuel() {
     const el = $('duelCars').querySelector(`[data-i="${i}"]`);
     const x = telAt(lap, tau);
     el.querySelector('[data-k="speed"]').textContent = x ? `${x.speed}` : '—';
-    el.querySelector('[data-k="gear"]').textContent = x ? (x.gear === 0 ? 'N' : x.gear) : '—';
-    el.querySelector('[data-k="thr"]').style.width = `${x ? Math.max(0, Math.min(100, x.throttle)) : 0}%`;
-    el.querySelector('[data-k="brk"]').style.width = `${x && x.brake > 0 ? 100 : 0}%`;
+    el.querySelector('[data-k="gear"]').textContent = x && Number.isFinite(x.gear) ? (x.gear === 0 ? 'N' : x.gear) : '—';
+    el.querySelector('[data-k="thr"]').style.width = `${x && Number.isFinite(x.throttle) ? Math.max(0, Math.min(100, x.throttle)) : 0}%`;
+    el.querySelector('[data-k="brk"]').style.width = `${x && Number.isFinite(x.brake) ? Math.max(0, Math.min(100, x.brake)) : 0}%`;
     el.classList.toggle('finished', tau >= lap.lapMs);
   }
   const total = Math.max(a.lapMs, b.lapMs);
@@ -3114,8 +3205,9 @@ function drawDuelTrace(fa, fb, col) {
   ctx.font = `500 ${11 * dpr}px ${col('sans')}`;
   ctx.textBaseline = 'middle';
   // Sector boundaries from the first driver's lap.
-  const s1 = a.row.duration_sector_1, s2 = a.row.duration_sector_2;
-  const marks = [s1 && fracAt(a, s1 * 1000), s1 && s2 && fracAt(a, (s1 + s2) * 1000)].filter(Number.isFinite);
+  const sl = a.virtual ? b : a;
+  const s1 = sl.row.duration_sector_1, s2 = sl.row.duration_sector_2;
+  const marks = [s1 && fracAt(sl, s1 * 1000), s1 && s2 && fracAt(sl, (s1 + s2) * 1000)].filter(Number.isFinite);
   for (const band of bands) {
     const h = usable * band.h - 6 * dpr;
     ctx.fillStyle = col('muted');
@@ -3148,9 +3240,12 @@ function drawDuelTrace(fa, fb, col) {
       const Y = v => y + h - ((v - band.min) / (band.max - band.min)) * (h - 4 * dpr) - 2 * dpr;
       for (const lap of [b, a]) {
         ctx.beginPath();
-        lap.tel.forEach((x, i) => {
-          const v = band.key === 'brake' ? (x.brake > 0 ? 100 : 0) : x[band.key];
-          i ? ctx.lineTo(X(x.f), Y(v)) : ctx.moveTo(X(x.f), Y(v));
+        let drawing = false;
+        lap.tel.forEach((x) => {
+          const v = band.key === 'brake' ? Math.min(100, x.brake) : x[band.key];
+          if (!Number.isFinite(v)) { drawing = false; return; }
+          drawing ? ctx.lineTo(X(x.f), Y(v)) : ctx.moveTo(X(x.f), Y(v));
+          drawing = true;
         });
         ctx.strokeStyle = lap.draw; ctx.lineWidth = (lap === a ? 2 : 1.5) * dpr; ctx.stroke();
       }
@@ -3221,6 +3316,169 @@ document.addEventListener('keydown', (e) => {
     drawDuel();
   }
 }, true);
+
+// ---------- Assetto Corsa replay import ----------
+// Reads the original Assetto Corsa .acreplay format (version 16): one car's world position,
+// throttle, brake and gear every frame, plus the session lap times. Everything stays in the browser.
+function parseAcReplay(buf) {
+  const dv = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+  const latin = new TextDecoder('latin1');
+  let o = 0;
+  const fail = (msg) => { throw new Error(msg); };
+  const i32 = () => { if (o + 4 > buf.byteLength) fail('This replay file is cut short.'); const v = dv.getInt32(o, true); o += 4; return v; };
+  const str = () => {
+    const n = i32();
+    if (n < 0 || n > 256 || o + n > buf.byteLength) fail("This doesn't look like an Assetto Corsa replay.");
+    const v = latin.decode(bytes.subarray(o, o + n)); o += n; return v;
+  };
+  const version = i32();
+  if (version !== 16) fail(`Replay format ${version} isn't supported yet. FormulaWatch reads format 16 from the original Assetto Corsa.`);
+  const interval = dv.getFloat64(o, true); o += 8;
+  if (!(interval > 5 && interval < 200)) fail("This doesn't look like an Assetto Corsa replay.");
+  const weather = str(), track = str(), layout = str();
+  const carCount = i32(); i32();
+  const envFrames = i32(); i32();
+  // Per-frame environment block, then the first car's header (five strings).
+  const looksLikeCar = (at) => {
+    const n = at + 4 <= buf.byteLength ? dv.getInt32(at, true) : -1;
+    if (n < 3 || n > 100 || at + 4 + n > buf.byteLength) return false;
+    for (let k = 0; k < n; k++) { const c = bytes[at + 4 + k]; if (c < 32 || c > 126) return false; }
+    return true;
+  };
+  let at = o + envFrames * 4;
+  if (!looksLikeCar(at)) {
+    at = -1;
+    for (let k = o; k < Math.min(buf.byteLength - 8, o + 4_000_000); k += 4) if (looksLikeCar(k)) { at = k; break; }
+    if (at < 0) fail("Couldn't find the car data in this replay.");
+  }
+  o = at;
+  const car = str(), driver = str(), nation = str(), team = str(), skin = str();
+  const frames = i32();
+  if (!(frames > 10)) fail('This replay has no car frames.');
+  // Find the first position and the frame size by checking that the car moves smoothly.
+  const pos = (k) => [dv.getFloat32(k, true), dv.getFloat32(k + 4, true), dv.getFloat32(k + 8, true)];
+  // A real world position: finite, away from the origin, and not tiny denormal values from padding.
+  const real = (v) => Number.isFinite(v) && Math.abs(v) > 1e-3;
+  const plausible = (q) => q.every(real) && Math.abs(q[0]) < 20000 && Math.abs(q[2]) < 20000 && q[1] > -500 && q[1] < 3000 && Math.hypot(q[0], q[2]) > 5;
+  let start = -1, stride = -1;
+  for (let k = o; k < o + 96 && start < 0; k += 1) {
+    if (!plausible(pos(k))) continue;
+    for (let st = 120; st <= 800; st++) {
+      let ok = true;
+      for (let f = 1; f < 40 && ok; f++) {
+        const a = k + (f - 1) * st, b = k + f * st;
+        if (b + 12 > buf.byteLength) { ok = false; break; }
+        const pa = pos(a), pb = pos(b);
+        ok = plausible(pb) && Math.hypot(pb[0] - pa[0], pb[2] - pa[2]) < 25;
+      }
+      if (ok) { start = k; stride = st; break; }
+    }
+  }
+  if (start < 0) fail("Couldn't read the car's movement from this replay.");
+  const count = Math.min(frames, Math.floor((buf.byteLength - start) / stride));
+  // Inputs are at fixed offsets in the 340-byte frame used by format 16.
+  const inputs = stride === 340;
+  const P = [], T = [];
+  let lastGear = 1;
+  for (let f = 0; f < count; f++) {
+    const b = start + f * stride;
+    P.push(pos(b));
+    if (inputs) {
+      let gear = bytes[b + 234] - 1;
+      if (gear <= 0) gear = lastGear; else lastGear = gear;
+      T.push({ throttle: bytes[b + 268] / 2.55, brake: bytes[b + 292] / 2.55, gear });
+    }
+  }
+  // Lap times follow the frames as whole-millisecond floats.
+  const tailFrom = start + count * stride - 64;
+  const laps = [];
+  for (let k = Math.max(0, tailFrom); k < Math.min(buf.byteLength - 4, tailFrom + 512); k += 1) {
+    const v = dv.getFloat32(k, true);
+    if (v >= 15000 && v <= 600000 && Number.isInteger(v) && !laps.includes(v)) laps.push(v);
+  }
+  if (!laps.length) fail('No completed laps were saved in this replay.');
+  const best = Math.min(...laps);
+  // The best lap starts where the car is back at the same spot exactly one lap time later.
+  const n = Math.round(best / interval);
+  let bi = -1, bd = Infinity;
+  for (let i = 0; i + n < count; i++) {
+    const dd = Math.hypot(P[i][0] - P[i + n][0], P[i][2] - P[i + n][2]);
+    if (dd < bd) { bd = dd; bi = i; }
+  }
+  if (bi < 0 || bd > 25) fail(`The replay doesn't contain your whole ${fmtLap(best / 1000)} lap. Replays only keep the last part of a session, so save one right after your best lap.`);
+  return { version, interval, weather, track, layout, carCount, car, driver, nation, team, skin, laps, best,
+    inputs, frames: P.slice(bi, bi + n + 1), inputsLap: inputs ? T.slice(bi, bi + n + 1) : null };
+}
+
+// Builds a lap-duel lap from the parsed replay. Positions are mapped onto the F1 track by lap progress.
+function makeAcLap(ac) {
+  const pts = ac.frames.map((q, k) => ({ t: k * ac.interval, x: q[0], y: -q[2] }));
+  let d = 0;
+  pts[0].d = 0;
+  for (let k = 1; k < pts.length; k++) { d += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); pts[k].d = d; }
+  for (const q of pts) q.f = d ? q.d / d : 0;
+  const lapMs = ac.best;
+  pts[pts.length - 1].t = lapMs;
+  const tel = pts.map((q, k) => {
+    const a = pts[Math.max(0, k - 3)], b = pts[Math.min(pts.length - 1, k + 3)];
+    const speed = Math.round(((b.d - a.d) / Math.max(1, b.t - a.t)) * 3600);
+    const inp = ac.inputsLap?.[k];
+    return { t: q.t, f: q.f, speed, throttle: inp ? inp.throttle : NaN, brake: inp ? inp.brake : NaN, gear: inp ? inp.gear : NaN };
+  });
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+  return {
+    n: 'me', virtual: true, colour: ink,
+    driver: { code: 'YOU', first: ac.driver || 'You', last: '', team: 'Assetto Corsa', name: ac.driver || 'You' },
+    row: { lap_number: 'AC', lap_duration: lapMs / 1000, duration_sector_1: null, duration_sector_2: null, duration_sector_3: null },
+    lapMs, pts, tel,
+  };
+}
+
+function acTrackMatches(ac, session) {
+  const norm = (x) => (x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const trackName = norm(ac.track + ac.layout);
+  const words = [session.circuit_short_name, session.location].map(norm).filter(Boolean);
+  const aliases = { spafrancorchamps: 'spa', yasmarinacircuit: 'yas', redbullring: 'spielberg', saopaulo: 'interlagos',
+    montreal: 'gillesvilleneuve', mexicocity: 'hermanosrodriguez', baku: 'baku', lusail: 'losail', zandvoort: 'zandvoort' };
+  return words.some(w => trackName.includes(w) || (aliases[w] && trackName.includes(aliases[w])) || trackName.includes(w.slice(0, 6)));
+}
+
+$('acFile').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const note = $('duelNote');
+  note.hidden = false;
+  note.className = 'duel-note';
+  setText(note, `Reading ${file.name}…`);
+  try {
+    const ac = parseAcReplay(await file.arrayBuffer());
+    duel.ac = ac;
+    const session = state.feed.store.session;
+    const label = `You · ${fmtLap(ac.best / 1000)} · Assetto Corsa`;
+    for (const sel of [$('duelA'), $('duelB')]) {
+      sel.querySelector('option[value="me"]')?.remove();
+      const opt = document.createElement('option');
+      opt.value = 'me';
+      opt.textContent = label;
+      sel.prepend(opt);
+    }
+    if ($('duelB').value === 'me') $('duelB').value = $('duelB').options[1]?.value;
+    $('duelA').value = 'me';
+    const parts = [`Imported ${ac.driver ? ac.driver + "'s" : 'your'} best lap: ${fmtLap(ac.best / 1000)} at ${ac.track}${ac.layout ? ' (' + ac.layout + ')' : ''} in ${ac.car}.`];
+    if (!ac.inputs) parts.push('Throttle, brake and gear could not be read from this replay, so only speed is shown.');
+    if (!acTrackMatches(ac, session)) {
+      note.classList.add('warn');
+      parts.push(`Heads up: this F1 session is at ${session.circuit_short_name || session.location}, so the laps won't line up. Load a session at the same circuit.`);
+    }
+    setText(note, parts.join(' '));
+    loadDuel();
+  } catch (err) {
+    note.classList.add('warn');
+    setText(note, err.message || 'Could not read that replay.');
+  }
+};
 
 requestAnimationFrame(frame);
 
