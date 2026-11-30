@@ -349,6 +349,22 @@ kbd {
 .lap-ticks { position: absolute; inset: 28px 8px auto; height: 7px; pointer-events: none; }
 .lap-ticks i { position: absolute; height: 3px; width: 1px; background: var(--line-strong); }
 .lap-ticks i.major { height: 6px; background: var(--muted); }
+.flag-marks { position: absolute; inset: 7px 8px auto; height: 8px; z-index: 1; }
+.flag-mark {
+  position: absolute; top: 0; height: 8px; min-width: 4px; min-height: 0; padding: 0; border: 0;
+  background: #f2c94c; cursor: pointer;
+}
+.flag-mark.red { background: var(--red); z-index: 1; }
+.transport .flag-mark { min-width: 4px; min-height: 0; padding: 0; }
+.flag-mark:hover, .flag-mark:focus-visible { height: 12px; top: -2px; outline-offset: 1px; }
+.flag-tip {
+  position: absolute; bottom: calc(100% + 2px); z-index: 2; margin: 0; width: max-content; max-width: min(320px, 100%);
+  padding: 8px 11px; background: var(--panel); border: 1px solid var(--line-strong); border-top: 3px solid #f2c94c;
+  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none;
+  box-shadow: 0 12px 28px -12px rgba(0,0,0,.8);
+}
+.flag-tip.red { border-top-color: var(--red); }
+.flag-tip b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; margin-bottom: 2px; }
 .live-controls { min-height: 72px; display: flex; align-items: center; gap: 14px; padding-block: 8px; }
 .live-controls .live { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; }
 .live-controls label { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
@@ -572,7 +588,7 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
   <div class="transport-inner" id="replayControls" hidden>
     <div class="transport-title"><b>Session replay</b><small id="replayState">Replay paused</small></div>
     <div class="play-buttons"><button id="back30" class="desktop-only" title="Back 30 seconds" aria-label="Back 30 seconds">«</button><button id="playPause" aria-label="Play" title="Play or pause with Space">▶</button><button id="fwd30" class="desktop-only" title="Forward 30 seconds" aria-label="Forward 30 seconds">»</button></div>
-    <div class="scrubber"><div id="lapTicks" class="lap-ticks" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Replay timeline"></div>
+    <div class="scrubber"><div id="flagMarks" class="flag-marks" role="group" aria-label="Yellow and red flag periods"></div><p id="flagTip" class="flag-tip" role="tooltip" hidden></p><div id="lapTicks" class="lap-ticks" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Replay timeline"></div>
     <time id="playTime" class="mono clock">00:00:00</time>
     <select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="5">5×</option><option value="8">8×</option><option value="10">10×</option><option value="16">16×</option><option value="20">20×</option></select>
   </div>
@@ -1044,23 +1060,51 @@ class Store {
 
   trackStatus(t) {
     let status = 'NONE';
-    for (const m of this.raceControl.until(t)) {
-      const msg = (m.message || '').toUpperCase();
-      if (m.category === 'SafetyCar') {
-        if (msg.includes('VIRTUAL SAFETY CAR DEPLOYED')) status = 'VSC';
-        else if (msg.includes('VIRTUAL SAFETY CAR ENDING')) status = 'VSC_END';
-        else if (msg.includes('SAFETY CAR DEPLOYED')) status = 'SC';
-        else if (msg.includes('SAFETY CAR IN THIS LAP')) status = 'SC_END';
-      } else if (m.flag && (m.scope === 'Track' || m.scope == null) && m.category === 'Flag') {
-        if (m.flag === 'GREEN' || m.flag === 'CLEAR') status = 'GREEN';
-        else if (m.flag === 'RED') status = 'RED';
-        else if (m.flag === 'CHEQUERED') status = 'CHEQUERED';
-        else if (m.flag === 'YELLOW' || m.flag === 'DOUBLE YELLOW') {
-          if (m.scope === 'Track') status = 'YELLOW';
+    for (const m of this.raceControl.until(t)) status = nextTrackStatus(status, m);
+    return status;
+  }
+
+  // Yellow and red periods across the loaded race control messages, for the replay timeline.
+  flagPeriods(end) {
+    const periods = [];
+    let status = 'NONE';
+    const sectors = new Map();
+    let open = null;
+    const close = (t) => { if (open) { open.end = t; periods.push(open); open = null; } };
+    for (const m of this.raceControl.rows) {
+      status = nextTrackStatus(status, m);
+      if (m.category === 'Flag') {
+        if (m.scope === 'Sector' && m.sector != null) {
+          if (m.flag === 'YELLOW' || m.flag === 'DOUBLE YELLOW') sectors.set(m.sector, m.flag);
+          else if (m.flag === 'CLEAR' || m.flag === 'GREEN') sectors.delete(m.sector);
+        } else if ((m.scope === 'Track' || m.scope == null) && ['GREEN', 'CLEAR', 'CHEQUERED', 'RED'].includes(m.flag)) {
+          sectors.clear();
         }
       }
+      const reasons = [];
+      let kind = null;
+      if (status === 'RED') { kind = 'red'; reasons.push('Red flag'); }
+      else {
+        if (status === 'SC' || status === 'SC_END') reasons.push('Safety car');
+        if (status === 'VSC' || status === 'VSC_END') reasons.push('Virtual safety car');
+        if (status === 'YELLOW') reasons.push('Yellow');
+        if (reasons.length || sectors.size) kind = 'yellow';
+      }
+      if (!kind || (open && open.kind !== kind)) close(m.t);
+      if (kind && !open) open = { kind, start: m.t, lap: m.lap_number, reasons: new Map(), sectors: new Map() };
+      if (open) {
+        reasons.forEach(x => open.reasons.set(x, x));
+        // Keep each sector once, at the strongest flag it reached.
+        for (const [n, f] of sectors) if (open.sectors.get(n) !== 'DOUBLE YELLOW') open.sectors.set(n, f);
+      }
     }
-    return status;
+    close(end);
+    for (const p of periods) {
+      const sectorText = [...p.sectors].sort((a, b) => a[0] - b[0])
+        .map(([n, f]) => `${f === 'DOUBLE YELLOW' ? 'Double yellow' : 'Yellow'} · Sector ${n}`);
+      p.reasons = [...p.reasons.values(), ...sectorText];
+    }
+    return periods;
   }
 
   // Sector-scoped yellows stay active until race control clears that sector or the whole track.
@@ -1086,6 +1130,23 @@ class Store {
     }
     return blue;
   }
+}
+
+// Advances the overall track status by one race control message.
+function nextTrackStatus(status, m) {
+  const msg = (m.message || '').toUpperCase();
+  if (m.category === 'SafetyCar') {
+    if (msg.includes('VIRTUAL SAFETY CAR DEPLOYED')) return 'VSC';
+    if (msg.includes('VIRTUAL SAFETY CAR ENDING')) return 'VSC_END';
+    if (msg.includes('SAFETY CAR DEPLOYED')) return 'SC';
+    if (msg.includes('SAFETY CAR IN THIS LAP')) return 'SC_END';
+  } else if (m.flag && (m.scope === 'Track' || m.scope == null) && m.category === 'Flag') {
+    if (m.flag === 'GREEN' || m.flag === 'CLEAR') return 'GREEN';
+    if (m.flag === 'RED') return 'RED';
+    if (m.flag === 'CHEQUERED') return 'CHEQUERED';
+    if ((m.flag === 'YELLOW' || m.flag === 'DOUBLE YELLOW') && m.scope === 'Track') return 'YELLOW';
+  }
+  return status;
 }
 
 // How long a waved blue flag stays highlighted. Race control logs one message per waving.
@@ -1748,6 +1809,8 @@ async function loadSession(session, { live = false, offset = null, driver = null
   els.raceControl.replaceChildren();
   $('controlEmpty').hidden = false;
   els.lapTicks.replaceChildren();
+  $('flagMarks').replaceChildren();
+  $('flagTip').hidden = true;
   map.reset();
   renderTelemetry(null);
   activate(tabs[0]);
@@ -1829,6 +1892,7 @@ async function loadSession(session, { live = false, offset = null, driver = null
     if (Number.isFinite(offset)) state.playhead = Math.min(feed.end, Math.max(feed.start, feed.start + offset * 1000));
     feed.seek(state.playhead);
     drawLapTicks();
+    drawFlagMarks();
     setPlaying(true);
     void loadOutline(feed);
   }
@@ -2269,6 +2333,54 @@ function drawLapTicks() {
   }
   els.lapTicks.appendChild(frag);
 }
+
+// Yellow and red flag periods drawn above the replay timeline. Click one to jump to its start.
+function drawFlagMarks() {
+  const feed = state.feed;
+  const box = $('flagMarks');
+  box.replaceChildren();
+  $('flagTip').hidden = true;
+  if (!feed || feed.mode !== 'replay') return;
+  const span = feed.end - feed.start;
+  const frag = document.createDocumentFragment();
+  for (const p of feed.store.flagPeriods(feed.end)) {
+    const start = Math.max(p.start, feed.start), end = Math.min(p.end, feed.end);
+    if (!(end > start)) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'flag-mark ' + p.kind;
+    b.style.left = `${((start - feed.start) / span) * 100}%`;
+    b.style.width = `${((end - start) / span) * 100}%`;
+    const what = p.reasons.join(', ');
+    const when = `${p.lap ? 'Lap ' + p.lap + ', ' : ''}${fmtClock(start - feed.start)} – ${fmtClock(end - feed.start)}`;
+    b.dataset.what = what;
+    b.dataset.when = when;
+    b.setAttribute('aria-label', `${what}. ${when}. Jump to start`);
+    b.onclick = () => seekTo(start);
+    frag.appendChild(b);
+  }
+  box.appendChild(frag);
+}
+function showFlagTip(e) {
+  const b = e.target.closest('.flag-mark');
+  const tip = $('flagTip');
+  if (!b) { tip.hidden = true; return; }
+  tip.replaceChildren();
+  const what = document.createElement('b');
+  what.textContent = b.dataset.what;
+  tip.append(what, document.createTextNode(b.dataset.when));
+  tip.className = 'flag-tip ' + (b.classList.contains('red') ? 'red' : 'yellow');
+  tip.hidden = false;
+  const box = $('flagMarks').getBoundingClientRect();
+  const r = b.getBoundingClientRect();
+  const centre = r.left + r.width / 2 - box.left;
+  const w = tip.offsetWidth;
+  tip.style.left = `${Math.max(0, Math.min(box.width - w, centre - w / 2))}px`;
+}
+$('flagMarks').addEventListener('pointerover', showFlagTip);
+$('flagMarks').addEventListener('focusin', showFlagTip);
+$('flagMarks').addEventListener('pointerleave', () => { if (!$('flagMarks').contains(document.activeElement)) $('flagTip').hidden = true; });
+$('flagMarks').addEventListener('focusout', () => ($('flagTip').hidden = true));
 
 // ---------- Playback ----------
 function setPlaying(p) {
