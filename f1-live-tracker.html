@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FormulaWatch</title>
+<meta name="description" content="Replay any Formula 1 session since 2023 with timing, track map, strategy, qualifying and lap duels. Free, no account.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0c">
+<!-- Link previews. Change https://shadowscrete.github.io/FormulaWatch/ here if you move to your own domain. -->
+<link rel="canonical" href="https://shadowscrete.github.io/FormulaWatch/f1-live-tracker.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FormulaWatch">
+<meta property="og:title" content="FormulaWatch tracker">
+<meta property="og:description" content="Replay any Formula 1 session since 2023 with timing, track map, strategy, qualifying and lap duels. Free, no account.">
+<meta property="og:url" content="https://shadowscrete.github.io/FormulaWatch/f1-live-tracker.html">
+<meta property="og:image" content="https://shadowscrete.github.io/FormulaWatch/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FormulaWatch: a Formula 1 replay with the timing tower, track map and session controls.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
@@ -622,8 +638,8 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 <body>
 <div class="ambient" aria-hidden="true"></div>
 <header class="top"><div class="top-inner">
-  <a class="wordmark" href="/" aria-label="FormulaWatch home"><svg viewBox="0 0 22 22" aria-hidden="true"><rect width="10" height="10" fill="currentColor"/><rect x="12.75" y=".75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x=".75" y="12.75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="12" y="12" width="10" height="10" fill="currentColor"/></svg>FormulaWatch</a><span class="mode" id="modeBadge" hidden></span>
-  <div class="top-actions"><a class="home-link" href="/">About</a><button id="duelBtn" hidden aria-label="Lap duel"><span class="duel-long">Lap duel</span><span class="duel-short">Duel</span></button><button id="pickSessionBtn">Sessions</button><button id="theme" aria-label="Switch to light theme" title="Switch theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>
+  <a class="wordmark" href="./" aria-label="FormulaWatch home"><svg viewBox="0 0 22 22" aria-hidden="true"><rect width="10" height="10" fill="currentColor"/><rect x="12.75" y=".75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x=".75" y="12.75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="12" y="12" width="10" height="10" fill="currentColor"/></svg>FormulaWatch</a><span class="mode" id="modeBadge" hidden></span>
+  <div class="top-actions"><a class="home-link" href="./">About</a><button id="duelBtn" hidden aria-label="Lap duel"><span class="duel-long">Lap duel</span><span class="duel-short">Duel</span></button><button id="pickSessionBtn">Sessions</button><button id="theme" aria-label="Switch to light theme" title="Switch theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>
 </div></header>
 <div class="session-sticky"><div class="shell session-shell">
   <section class="session" aria-label="Session">
