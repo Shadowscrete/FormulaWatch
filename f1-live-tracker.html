@@ -158,14 +158,17 @@ input:not([type=range]) { background: var(--panel); }
 .lap-number { font-size: 28px !important; letter-spacing: -.03em; line-height: 1; }
 .lap-number small { font: inherit; font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .flag {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: 30px; padding: 0 11px; font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 1.15;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 0 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 1.15;
   border: 1px solid transparent;
+  --glow: transparent;
+  box-shadow: 0 0 14px 1px var(--glow), 0 0 32px 4px color-mix(in srgb, var(--glow) 45%, transparent);
+  transition: background .3s, box-shadow .3s, color .3s;
 }
-.flag::before { content: ""; width: 7px; height: 7px; background: currentColor; }
-.flag.green { color: #fff; background: #17803d; }
-.flag.yellow { color: #121212; background: #f2c94c; }
-.flag.red { color: #fff; background: var(--red); }
+.flag.green { color: #fff; background: #17803d; --glow: rgba(53,196,107,.55); }
+.flag.yellow { color: #121212; background: #f2c94c; --glow: rgba(242,201,76,.6); }
+.flag.red { color: #fff; background: var(--red); --glow: rgba(220,52,62,.7); }
 .flag.finish { color: var(--ink); background: transparent; border-color: var(--line-strong); }
 .session-sticky:has(.flag.yellow) { box-shadow: inset 0 -2px #f2c94c; }
 .session-sticky:has(.flag.red) { box-shadow: inset 0 -2px var(--red); }
@@ -416,8 +419,8 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 [data-track=red] .ambient { --amb: var(--amb-red); --amb-a: .5; }
 [data-blue] .ambient { --blue-a: .34; }
 @keyframes amb-pulse { 50% { opacity: .55; } }
-.flag.double { box-shadow: inset 0 0 0 2px #f2c94c, inset 0 0 0 3px #121212; }
-.flag.double::before { width: 3px; box-shadow: 5px 0 0 currentColor; margin-right: 5px; }
+.flag.double { --glow: rgba(242,201,76,.85); animation: flag-pulse 1.4s ease-in-out infinite; }
+@keyframes flag-pulse { 50% { box-shadow: 0 0 6px 0 var(--glow), 0 0 14px 1px color-mix(in srgb, var(--glow) 35%, transparent); } }
 
 /* ---------- Blue flags ---------- */
 .driver .blue-flag { font-size: 10px; font-weight: 700; letter-spacing: .06em; color: #fff; background: var(--blue-fill); padding: 1px 4px; }
