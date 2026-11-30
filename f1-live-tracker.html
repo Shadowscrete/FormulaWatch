@@ -156,8 +156,12 @@ input:not([type=range]) { background: var(--panel); }
 .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .top-actions #pickSessionBtn { background: var(--action); border-color: #3a3b41; color: #fcfcfd; }
 .top-actions #pickSessionBtn:hover { background: var(--action-hover); border-color: #55565d; }
-.top-actions #theme { width: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.top-actions #theme svg { width: 16px; height: 16px; }
+.top-actions #theme, .top-actions #ambientBtn { width: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.top-actions #theme svg, .top-actions #ambientBtn svg { width: 16px; height: 16px; }
+#ambientBtn .amb-slash { display: none; }
+#ambientBtn[aria-pressed="false"] .amb-slash { display: inline; }
+#ambientBtn[aria-pressed="false"] .amb-glow { opacity: .25; }
+[data-ambient=off] .ambient { display: none; }
 .home-link { font-size: 14px; color: var(--muted); text-decoration: none; margin-right: 6px; }
 .home-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
 
@@ -387,7 +391,7 @@ kbd {
 .live-controls { min-height: 72px; display: flex; align-items: center; gap: 14px; padding-block: 8px; }
 .live-controls .live { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; }
 .live-controls label { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
-.top-actions #theme, .transport select { min-width: 44px; }
+.top-actions #theme, .top-actions #ambientBtn, .transport select { min-width: 44px; }
 
 input[type=range] { appearance: none; background: transparent; accent-color: var(--ink); width: 100%; height: 44px; margin: 0; cursor: pointer; }
 input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--line-strong); }
@@ -493,7 +497,7 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
   .duel-long, #modeBadge { display: none !important; }
   .duel-short { display: inline; }
   .top-actions button { padding-inline: 10px; }
-  .top-actions #theme { width: 40px; min-width: 40px; }
+  .top-actions #theme, .top-actions #ambientBtn { width: 40px; min-width: 40px; }
 }
 .duel-swatch { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
 .duel-vs { color: var(--muted); font-size: 13px; }
@@ -639,7 +643,7 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 <div class="ambient" aria-hidden="true"></div>
 <header class="top"><div class="top-inner">
   <a class="wordmark" href="./" aria-label="FormulaWatch home"><svg viewBox="0 0 22 22" aria-hidden="true"><rect width="10" height="10" fill="currentColor"/><rect x="12.75" y=".75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x=".75" y="12.75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="12" y="12" width="10" height="10" fill="currentColor"/></svg>FormulaWatch</a><span class="mode" id="modeBadge" hidden></span>
-  <div class="top-actions"><a class="home-link" href="./">About</a><button id="duelBtn" hidden aria-label="Lap duel"><span class="duel-long">Lap duel</span><span class="duel-short">Duel</span></button><button id="pickSessionBtn">Sessions</button><button id="theme" aria-label="Switch to light theme" title="Switch theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>
+  <div class="top-actions"><a class="home-link" href="./">About</a><button id="duelBtn" hidden aria-label="Lap duel"><span class="duel-long">Lap duel</span><span class="duel-short">Duel</span></button><button id="pickSessionBtn">Sessions</button><button id="ambientBtn" type="button" aria-pressed="true" aria-label="Flag lighting" title="Flag lighting: on"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" fill="none" stroke="currentColor" stroke-width="1.4"/><rect class="amb-glow" x="4" y="5" width="8" height="6" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="1.5 1.5"/><path class="amb-slash" d="M2 14.5L14 1.5" stroke="currentColor" stroke-width="1.6"/></svg></button><button id="theme" aria-label="Switch to light theme" title="Switch theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>
 </div></header>
 <div class="session-sticky"><div class="shell session-shell">
   <section class="session" aria-label="Session">
@@ -2017,6 +2021,21 @@ $('theme').onclick = () => {
   $('theme').setAttribute('aria-label', 'Switch to ' + (next === 'light' ? 'dark' : 'light') + ' theme');
   colours = cssColours();
 };
+
+// Flag lighting preference. Remembered in this browser; the light is on unless the viewer turns it off.
+function setAmbientPref(on, save) {
+  if (on) delete document.documentElement.dataset.ambient;
+  else document.documentElement.dataset.ambient = 'off';
+  $('ambientBtn').setAttribute('aria-pressed', String(on));
+  $('ambientBtn').title = 'Flag lighting: ' + (on ? 'on' : 'off');
+  if (save) { try { localStorage.setItem('fw-ambient', on ? 'on' : 'off'); } catch {} }
+}
+{
+  let saved = null;
+  try { saved = localStorage.getItem('fw-ambient'); } catch {}
+  setAmbientPref(saved !== 'off', false);
+}
+$('ambientBtn').onclick = () => setAmbientPref($('ambientBtn').getAttribute('aria-pressed') !== 'true', true);
 
 function notice(message, label, action) {
   const box = $('banner');
