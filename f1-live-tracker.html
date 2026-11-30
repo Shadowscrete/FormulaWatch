@@ -484,6 +484,11 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 .duel-note { margin: -8px 0 16px; padding: 10px 14px; border: 1px solid var(--line-strong); border-left: 3px solid var(--green);
   font-size: 14px; color: var(--ink-2); background: var(--panel); }
 .duel-note.warn { border-left-color: #f2c94c; }
+.duel-gate { padding: 20px; border: 1px solid var(--line-strong); border-left: 3px solid #f2c94c; background: var(--raised); }
+.duel-gate p { margin: 0; max-width: 60em; }
+.duel-gate-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.duel-gate-actions button { min-height: 44px; }
+.duel-gate-actions .primary { background: var(--action); border-color: #3a3b41; color: #fcfcfd; }
 .duel { position: fixed; inset: 0; z-index: 7; overflow: auto; background: var(--page); }
 .duel-open body { overflow: hidden; }
 .duel-inner { max-width: 1600px; margin: 0 auto; padding: 24px var(--gutter) 110px; }
@@ -735,10 +740,12 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
         <input type="file" id="acFile" accept=".acreplay">
         <span>Import Assetto Corsa lap</span>
       </label>
+      <button id="duelSession" type="button" class="duel-close">Change session</button>
       <button id="duelClose" class="duel-close" aria-label="Close lap duel">Close</button>
     </header>
     <p id="duelNote" class="duel-note" role="status" hidden></p>
     <p id="duelState" class="notice" role="status" hidden></p>
+    <div id="duelGate" class="duel-gate" role="status" hidden><p id="duelGateText"></p><div class="duel-gate-actions" id="duelGateActions"></div></div>
     <div class="duel-grid" id="duelBody" hidden>
       <section class="panel duel-map">
         <div class="panel-head"><h3>On track</h3><p class="label" id="duelLapInfo"></p></div>
@@ -2221,6 +2228,7 @@ async function loadSession(session, { live = false, offset = null, driver = null
     $('duelBtn').hidden = false;
     setPlaying(true);
     void loadOutline(feed);
+    if (duel.reopen) { duel.reopen = false; openDuel(); }
   }
   if (driver && feed.store.drivers.has(driver)) select(driver);
   const gridTime = live ? feed.start : feed.store.earliestTime();
@@ -2588,8 +2596,8 @@ async function loadSchedule(level, preferred = {}) {
   updatePicker();
 }
 
-function openPicker({ mode = state.feed?.mode || 'replay' } = {}) {
-  const current = state.feed?.session;
+function openPicker({ mode = state.feed?.mode || 'replay', prefer = null } = {}) {
+  const current = prefer || state.feed?.session;
   modeSelect.value = mode;
   if (current) yearSelect.value = String(current.year);
   tokenInput.value = '';
@@ -2630,6 +2638,8 @@ function submitSession(session, live) {
       return;
     }
   }
+  // Picking a session from inside the lap duel brings the duel back once the new session loads.
+  duel.reopen = duel.open && !live;
   dialog.close();
   void loadSession(session, {live});
 }
@@ -2822,6 +2832,7 @@ function frame(now) {
 // ---------- Lap duel: two fastest laps raced head to head ----------
 const duel = {
   open: false, playing: false, tau: 0, speed: 1, last: 0, laps: [null, null], token: 0,
+  ac: null, forced: false, reopen: false,
   map: $('duelMap'), trace: $('duelTrace'),
 };
 
@@ -2868,13 +2879,12 @@ function openDuel() {
   if (state.selected != null && list.some(c => c.n === state.selected) && state.selected !== a) b = a, a = state.selected;
   $('duelA').value = duel.ac ? 'me' : a;
   $('duelB').value = duel.ac ? a : b;
-  setText($('duelKind'), feed.store.isQuali ? 'Qualifying · fastest valid laps' : 'Fastest laps');
+  const ses = feed.store.session;
+  setText($('duelKind'), `${ses.circuit_short_name || ses.location} ${ses.year} · ${ses.session_name} · fastest ${feed.store.isQuali ? 'valid ' : ''}laps`);
   $('duelNote').hidden = !duel.ac;
   if (duel.ac) {
-    const ok = acTrackMatches(duel.ac, feed.store.session);
-    $('duelNote').className = 'duel-note' + (ok ? '' : ' warn');
-    setText($('duelNote'), ok ? `Your Assetto Corsa lap: ${fmtLap(duel.ac.best / 1000)} at ${duel.ac.track}.`
-      : `Your imported lap is from ${duel.ac.track}, but this session is at ${feed.store.session.circuit_short_name}. Load a session at the same circuit to compare.`);
+    $('duelNote').className = 'duel-note';
+    setText($('duelNote'), `Your Assetto Corsa lap: ${fmtLap(duel.ac.best / 1000)} at ${acTrackLabel(duel.ac)}.`);
   }
   duel.open = true;
   $('duel').hidden = false;
@@ -2902,7 +2912,10 @@ async function loadDuel() {
   setDuelPlaying(false);
   $('duelBody').hidden = true;
   $('duelTransport').hidden = true;
+  $('duelGate').hidden = true;
   const state_ = $('duelState');
+  state_.hidden = true;
+  if (pick.some(c => c?.n === 'me') && !acGateOpen(feed.store.session)) return;
   if (pick[0].n === pick[1].n) { state_.hidden = false; setText(state_, 'Pick two different drivers.'); return; }
   state_.hidden = false;
   setText(state_, 'Loading both laps…');
@@ -3322,6 +3335,7 @@ function duelFrame(now) {
 }
 
 $('duelBtn').onclick = openDuel;
+$('duelSession').onclick = () => openPicker({ mode: 'replay' });
 $('duelClose').onclick = closeDuel;
 $('duelA').onchange = $('duelB').onchange = loadDuel;
 $('duelPlay').onclick = () => {
@@ -3470,13 +3484,93 @@ function makeAcLap(ac) {
   };
 }
 
-function acTrackMatches(ac, session) {
-  const norm = (x) => (x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-  const trackName = norm(ac.track + ac.layout);
-  const words = [session.circuit_short_name, session.location].map(norm).filter(Boolean);
-  const aliases = { spafrancorchamps: 'spa', yasmarinacircuit: 'yas', redbullring: 'spielberg', saopaulo: 'interlagos',
-    montreal: 'gillesvilleneuve', mexicocity: 'hermanosrodriguez', baku: 'baku', lusail: 'losail', zandvoort: 'zandvoort' };
-  return words.some(w => trackName.includes(w) || (aliases[w] && trackName.includes(aliases[w])) || trackName.includes(w.slice(0, 6)));
+// Circuits by the names OpenF1 and Assetto Corsa tracks use. The longest matching name wins,
+// so "barcelona" beats "spa" and "yasmarina" beats "yas".
+const CIRCUITS = {
+  bahrain: ['sakhir', 'bahrain'], jeddah: ['jeddah', 'saudi'], melbourne: ['melbourne', 'albertpark', 'australia'],
+  suzuka: ['suzuka', 'japan'], shanghai: ['shanghai', 'china'], miami: ['miami'], imola: ['imola', 'santerno', 'emilia'],
+  monaco: ['monaco', 'montecarlo'], montreal: ['montreal', 'villeneuve', 'canada'], catalunya: ['catalunya', 'barcelona', 'montmelo'],
+  spielberg: ['spielberg', 'redbullring', 'austria'], silverstone: ['silverstone', 'britain'], hungaroring: ['hungaroring', 'budapest', 'hungary', 'mogyorod'],
+  spa: ['spa', 'francorchamps', 'belgium'], zandvoort: ['zandvoort', 'netherlands', 'dutch'], monza: ['monza'], baku: ['baku', 'azerbaijan'],
+  singapore: ['singapore', 'marinabay'], austin: ['austin', 'americas', 'cota'], mexico: ['mexico', 'hermanosrodriguez'],
+  interlagos: ['interlagos', 'saopaulo', 'brazil', 'carlospace'], vegas: ['lasvegas', 'vegas'], lusail: ['lusail', 'losail', 'qatar'],
+  yas: ['yasmarina', 'yasisland', 'abudhabi', 'yas'], madrid: ['madrid', 'madring'],
+};
+const normName = (x) => (x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+function circuitOf(...names) {
+  for (const name of names) {
+    const t = normName(name);
+    let best = null, len = 0;
+    for (const [id, keys] of Object.entries(CIRCUITS)) for (const k of keys) if (k.length > len && t.includes(k)) { best = id; len = k.length; }
+    if (best) return best;
+  }
+  return null;
+}
+const sessionCircuit = (s) => circuitOf(s.circuit_short_name, s.location, s.country_name);
+const acCircuit = (ac) => circuitOf(ac.track, ac.track + ac.layout);
+const acTrackLabel = (ac) => ac.track + (ac.layout ? ` (${ac.layout})` : '');
+const sessionLabel = (s) => `${s.circuit_short_name || s.location} ${s.year} ${s.session_name.toLowerCase()}`;
+// 'match', 'mismatch', or 'unknown' when the sim track's name isn't one we recognise.
+function acTrackStatus(ac, session) {
+  const mine = acCircuit(ac), theirs = sessionCircuit(session);
+  if (!mine || !theirs) return 'unknown';
+  return mine === theirs ? 'match' : 'mismatch';
+}
+
+// Finds the latest completed qualifying session at the imported lap's circuit.
+const acSessionCache = new Map();
+function findAcSession(ac) {
+  const id = acCircuit(ac);
+  if (!id) return Promise.resolve(null);
+  if (!acSessionCache.has(id)) {
+    const years = [];
+    for (let y = new Date().getFullYear(); y >= 2023; y--) years.push(y);
+    acSessionCache.set(id, Promise.all(years.map(year => get('sessions', { year, session_name: 'Qualifying' }, { priority: 8 }).catch(() => [])))
+      .then(lists => lists.flat().filter(s => !s.is_cancelled && ms(s.date_end) <= Date.now() && sessionCircuit(s) === id)
+        .sort((a, b) => ms(b.date_start) - ms(a.date_start))[0] || null));
+  }
+  return acSessionCache.get(id);
+}
+
+// Stops an imported lap being compared at the wrong circuit. Returns true when the duel may go ahead.
+function acGateOpen(session) {
+  const status = acTrackStatus(duel.ac, session);
+  if (status === 'match' || (status === 'unknown' && duel.forced)) return true;
+  const gate = $('duelGate'), actions = $('duelGateActions');
+  const here = session.circuit_short_name || session.location;
+  const button = (label, fn, primary) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    if (primary) b.className = 'primary';
+    b.onclick = fn;
+    return b;
+  };
+  const choose = (prefer) => openPicker({ mode: 'replay', prefer });
+  actions.replaceChildren();
+  gate.hidden = false;
+  if (status === 'unknown') {
+    setText($('duelGateText'), `FormulaWatch couldn't tell which real circuit "${acTrackLabel(duel.ac)}" is, so it can't check that it matches ${here}. Pick a session at the same circuit, or compare anyway if you know it's the right track.`);
+    actions.append(button('Change session', () => choose(null), true),
+      button('Compare anyway', () => { duel.forced = true; loadDuel(); }));
+    return false;
+  }
+  const token = duel.token;
+  const mismatch = `Your lap is from ${acTrackLabel(duel.ac)}, but this session is at ${here}. Laps can only be compared at the same circuit.`;
+  setText($('duelGateText'), `${mismatch} Looking for a session there…`);
+  actions.append(button('Change session', () => choose(null)));
+  findAcSession(duel.ac).then(found => {
+    if (token !== duel.token || gate.hidden) return;
+    if (!found) {
+      setText($('duelGateText'), `${mismatch} OpenF1 has no qualifying session there since 2023, so pick any session at that circuit with Change session.`);
+      return;
+    }
+    setText($('duelGateText'), mismatch);
+    actions.replaceChildren(
+      button(`Load ${sessionLabel(found)}`, () => { duel.reopen = true; void loadSession(found); }, true),
+      button('Pick another session there', () => choose(found)));
+  });
+  return false;
 }
 
 $('acFile').onchange = async (e) => {
@@ -3490,7 +3584,7 @@ $('acFile').onchange = async (e) => {
   try {
     const ac = parseAcReplay(await file.arrayBuffer());
     duel.ac = ac;
-    const session = state.feed.store.session;
+    duel.forced = false;
     const label = `You · ${fmtLap(ac.best / 1000)} · Assetto Corsa`;
     for (const sel of [$('duelA'), $('duelB')]) {
       sel.querySelector('option[value="me"]')?.remove();
@@ -3501,12 +3595,8 @@ $('acFile').onchange = async (e) => {
     }
     if ($('duelB').value === 'me') $('duelB').value = $('duelB').options[1]?.value;
     $('duelA').value = 'me';
-    const parts = [`Imported ${ac.driver ? ac.driver + "'s" : 'your'} best lap: ${fmtLap(ac.best / 1000)} at ${ac.track}${ac.layout ? ' (' + ac.layout + ')' : ''} in ${ac.car}.`];
+    const parts = [`Imported ${ac.driver ? ac.driver + "'s" : 'your'} best lap: ${fmtLap(ac.best / 1000)} at ${acTrackLabel(ac)} in ${ac.car}.`];
     if (!ac.inputs) parts.push('Throttle, brake and gear could not be read from this replay, so only speed is shown.');
-    if (!acTrackMatches(ac, session)) {
-      note.classList.add('warn');
-      parts.push(`Heads up: this F1 session is at ${session.circuit_short_name || session.location}, so the laps won't line up. Load a session at the same circuit.`);
-    }
     setText(note, parts.join(' '));
     loadDuel();
   } catch (err) {
