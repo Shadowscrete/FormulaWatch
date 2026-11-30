@@ -204,6 +204,10 @@ input:not([type=range]) { background: var(--panel); }
   min-height: 52px; padding: 0 18px; border-bottom: 1px solid var(--line);
 }
 .panel-head p { text-align: right; }
+.map-panel .panel-head p { margin-left: auto; }
+.map-tags { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.map-tags[aria-pressed="true"] { border-color: var(--muted); background: var(--raised); }
+.map-tags[aria-pressed="false"] { color: var(--muted); }
 .notice { padding: 14px 18px; color: var(--muted); text-wrap: pretty; }
 #banner {
   background: var(--panel); border: 1px solid var(--line-strong); margin-bottom: 16px;
@@ -418,6 +422,16 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
 .dialog-actions .primary { flex: 1 1 auto; }
 .dialog-free { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 18px; }
+.guide-steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 14px; }
+.guide-steps li::before {
+  content: counter(step); grid-row: span 2; width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid var(--line-strong); font-size: 14px; font-weight: 600;
+}
+.guide-steps b { font-size: 16px; font-weight: 600; }
+.guide-steps span { margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.guide-steps code, .guide-notes code { font-size: 13px; color: var(--ink); }
+.guide-notes { margin: 22px 0 0; padding: 16px 0 0 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 
 /* ---------- Ambient flag light ---------- */
 .ambient {
@@ -700,7 +714,7 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
     <div class="right-stack">
       <div id="map-view">
         <section class="panel map-panel" aria-labelledby="map-title">
-          <div class="panel-head"><h2 id="map-title">Track map</h2><p class="label" id="circuitName"></p></div>
+          <div class="panel-head"><h2 id="map-title">Track map</h2><p class="label" id="circuitName"></p><button id="tagsBtn" type="button" class="map-tags" aria-pressed="true" title="Show driver tags on the map">Tags</button></div>
           <figure class="map-stage"><canvas id="map" role="img" aria-label="Circuit outline and team-coloured car positions"></canvas><p id="mapState" class="map-message"></p></figure>
           <div class="map-foot"><small><i class="legend-line"></i>Start / finish<i class="legend-blue"></i>Blue flag</small><b id="mapDriver"></b></div>
         </section>
@@ -740,6 +754,7 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
         <input type="file" id="acFile" accept=".acreplay">
         <span>Import Assetto Corsa lap</span>
       </label>
+      <button id="acHelp" type="button" class="duel-close" aria-haspopup="dialog">How to import</button>
       <button id="duelSession" type="button" class="duel-close">Change session</button>
       <button id="duelClose" class="duel-close" aria-label="Close lap duel">Close</button>
     </header>
@@ -773,6 +788,22 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
     </div>
   </div>
 </section>
+<dialog id="acGuide" class="panel ac-guide" aria-labelledby="acGuideTitle">
+  <div class="dialog-head"><h2 id="acGuideTitle">Import an Assetto Corsa lap</h2><button id="acGuideClose" type="button" aria-label="Close">×</button></div>
+  <ol class="guide-steps">
+    <li><b>Drive your lap</b><span>Set a clean lap in the original Assetto Corsa, on a circuit Formula 1 races at. Hotlap or practice works best, with any car.</span></li>
+    <li><b>Save the replay</b><span>Save it from the replay screen soon after your best lap, or turn on autosave in Content Manager under Settings, Assetto Corsa, Replays. Replays keep only the last part of a session, so your best lap has to be in it. Files are saved in <code>Documents\Assetto Corsa\replay</code>.</span></li>
+    <li><b>Open the same circuit here</b><span>Load any F1 session at that circuit. Qualifying gives the fastest laps. You can also switch sessions from the lap duel with Change session.</span></li>
+    <li><b>Import and compare</b><span>In the lap duel, choose Import Assetto Corsa lap and pick your <code>.acreplay</code> file. Your best lap races the driver you choose, with the gap, speed, throttle, brake and gear.</span></li>
+  </ol>
+  <ul class="guide-notes">
+    <li>The file is read in your browser and never uploaded.</li>
+    <li>Works with the original Assetto Corsa, not Competizione or EVO. Only the first car in the replay is read, so solo hotlaps work best.</li>
+    <li>If your track's start line is in a different place, your lap is lined up with the F1 one automatically.</li>
+    <li>Sector lines differ between sim tracks and the real ones, so only lap time, gap and traces are compared.</li>
+  </ul>
+  <div class="dialog-actions"><button id="acGuideDone" type="button" class="primary">Got it</button></div>
+</dialog>
 <dialog id="sessionDialog" class="panel" aria-labelledby="pickerTitle">
   <form id="sessionForm">
     <div class="dialog-head"><h2 id="pickerTitle">Choose a session</h2><button id="closePicker" type="button" aria-label="Close">×</button></div>
@@ -1827,7 +1858,7 @@ class TrackMap {
     return p => ({ x: ox + (p.x - b.minX) * k, y: H - (oy + (p.y - b.minY) * k) });
   }
 
-  draw(store, t, { selected, rows, colours, blue = new Map() }) {
+  draw(store, t, { selected, rows, colours, blue = new Map(), tags = false }) {
     const ctx = this.ctx;
     const { width: W, height: H } = this.canvas;
     ctx.clearRect(0, 0, W, H);
@@ -1872,6 +1903,7 @@ class TrackMap {
 
     // Draw back-markers first so the leader sits on top.
     const order = [...rows].reverse();
+    const cars = [];
     for (const r of order) {
       const n = r.driver.number;
       const loc = store.locationAt(n, t);
@@ -1901,7 +1933,8 @@ class TrackMap {
       ctx.lineWidth = (isSel ? 3 : 1.5) * dpr;
       ctx.strokeStyle = colours.text;
       ctx.stroke();
-      if (isSel || isBlue) {
+      cars.push({ n, q, driver: r.driver, isSel, isBlue, rad });
+      if (!tags && (isSel || isBlue)) {
         ctx.font = `700 ${12 * dpr}px ${colours.font}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -1914,6 +1947,64 @@ class TrackMap {
         ctx.fillText(label, lx, q.y);
       }
       this.hits.push({ n, x: q.x, y: q.y });
+    }
+    if (tags) this.drawTags(cars, colours);
+  }
+
+  // A small tag beside every car. Tags avoid each other and the cars; the selected car and
+  // the leaders get first pick, and each tag keeps its side between frames so it doesn't jump.
+  drawTags(cars, colours) {
+    const ctx = this.ctx, dpr = this.dpr;
+    const { width: W, height: H } = this.canvas;
+    this.tagSide ||= new Map();
+    const font = `600 ${10.5 * dpr}px ${colours.font}`;
+    ctx.font = font;
+    const padX = 5 * dpr, h = 16 * dpr, bar = 2.5 * dpr, gap = 6 * dpr;
+    const taken = cars.map(c => ({ x: c.q.x - c.rad - 1, y: c.q.y - c.rad - 1, w: 2 * c.rad + 2, h: 2 * c.rad + 2 }));
+    const hit = (a) => a.x < 0 || a.y < 0 || a.x + a.w > W || a.y + a.h > H
+      || taken.some(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+    // Leader last in `cars` (it was drawn on top), so walk from the end. Selected and blue-flagged first.
+    const queue = [...cars].reverse().sort((a, b) => (b.isSel - a.isSel) || (b.isBlue - a.isBlue));
+    const sides = ['e', 'w', 'ne', 'se', 'nw', 'sw', 'n', 's'];
+    for (const c of queue) {
+      const label = c.driver.code;
+      const w = ctx.measureText(label).width + padX * 2 + bar;
+      const off = c.rad + gap;
+      const at = {
+        e: [c.q.x + off, c.q.y - h / 2], w: [c.q.x - off - w, c.q.y - h / 2],
+        ne: [c.q.x + off * .7, c.q.y - off * .7 - h], se: [c.q.x + off * .7, c.q.y + off * .7],
+        nw: [c.q.x - off * .7 - w, c.q.y - off * .7 - h], sw: [c.q.x - off * .7 - w, c.q.y + off * .7],
+        n: [c.q.x - w / 2, c.q.y - off - h], s: [c.q.x - w / 2, c.q.y + off],
+      };
+      const last = this.tagSide.get(c.driver.number);
+      const order = last ? [last, ...sides.filter(x => x !== last)] : sides;
+      let box = null, side = null;
+      for (const sd of order) {
+        const [x, y] = at[sd];
+        const b = { x, y, w, h };
+        if (!hit(b)) { box = b; side = sd; break; }
+      }
+      // In a tight pack there may be no room; the selected car still gets its tag.
+      if (!box) {
+        if (!c.isSel) continue;
+        side = last || 'e';
+        const [x, y] = at[side];
+        box = { x, y, w, h };
+      }
+      this.tagSide.set(c.driver.number, side);
+      taken.push(box);
+      ctx.fillStyle = colours.panel;
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.lineWidth = dpr;
+      ctx.strokeStyle = c.isSel ? colours.selected : c.isBlue ? colours.blue : colours.line;
+      ctx.strokeRect(box.x + dpr / 2, box.y + dpr / 2, box.w - dpr, box.h - dpr);
+      ctx.fillStyle = c.driver.colour;
+      ctx.fillRect(box.x + dpr, box.y + dpr, bar, box.h - 2 * dpr);
+      ctx.fillStyle = colours.text;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, box.x + bar + padX, box.y + h / 2 + .5 * dpr);
+      this.hits.push({ n: c.driver.number, x: box.x + box.w / 2, y: box.y + box.h / 2 });
     }
   }
 
@@ -1984,7 +2075,8 @@ function cssColours() {
   const cs = getComputedStyle(document.documentElement);
   const value = name => cs.getPropertyValue('--' + name).trim();
   return { bg: value('page'), text: value('ink'), track: value('track'),
-    trackEdge: value('line'), centreline: value('muted'), selected: value('red'), blue: value('blue'), font: value('sans') };
+    trackEdge: value('line'), centreline: value('muted'), selected: value('red'), blue: value('blue'), font: value('sans'),
+    panel: value('panel'), line: value('line-strong') };
 }
 let colours = cssColours();
 
@@ -2043,6 +2135,20 @@ function setAmbientPref(on, save) {
   setAmbientPref(saved !== 'off', false);
 }
 $('ambientBtn').onclick = () => setAmbientPref($('ambientBtn').getAttribute('aria-pressed') !== 'true', true);
+
+// Driver tags on the track map. On unless the viewer turns them off; remembered in this browser.
+function setTagsPref(on, save) {
+  state.tags = on;
+  $('tagsBtn').setAttribute('aria-pressed', String(on));
+  $('tagsBtn').title = on ? 'Hide driver tags on the map' : 'Show driver tags on the map';
+  if (save) { try { localStorage.setItem('fw-tags', on ? 'on' : 'off'); } catch {} }
+}
+{
+  let saved = null;
+  try { saved = localStorage.getItem('fw-tags'); } catch {}
+  setTagsPref(saved !== 'off', false);
+}
+$('tagsBtn').onclick = () => setTagsPref(!state.tags, true);
 
 function notice(message, label, action) {
   const box = $('banner');
@@ -2820,7 +2926,7 @@ function frame(now) {
     }
     if (feed.mode === 'replay') {
       const mapTime = reducedMotion.matches ? Math.floor(state.playhead / 250) * 250 : state.playhead;
-      map.draw(feed.store, mapTime, { selected: state.selected, rows: state.rows || [], colours, blue: state.blue });
+      map.draw(feed.store, mapTime, { selected: state.selected, rows: state.rows || [], colours, blue: state.blue, tags: state.tags });
     }
     if (now - state.lastUi > 250) {
       state.lastUi = now;
@@ -3336,6 +3442,9 @@ function duelFrame(now) {
 
 $('duelBtn').onclick = openDuel;
 $('duelSession').onclick = () => openPicker({ mode: 'replay' });
+$('acHelp').onclick = () => $('acGuide').showModal();
+$('acGuideClose').onclick = $('acGuideDone').onclick = () => $('acGuide').close();
+$('acGuide').addEventListener('click', e => { if (e.target === $('acGuide')) $('acGuide').close(); });
 $('duelClose').onclick = closeDuel;
 $('duelA').onchange = $('duelB').onchange = loadDuel;
 $('duelPlay').onclick = () => {
