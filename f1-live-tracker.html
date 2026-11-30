@@ -437,6 +437,100 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
   [data-track=double] .ambient { animation: none; --amb-a: .5; }
 }
 
+/* ---------- Qualifying ---------- */
+.tower-scroll tbody tr.q-drop td { border-bottom: 2px solid var(--red); }
+.tower-scroll tbody tr.q-danger td:first-child { color: var(--red); font-weight: 700; }
+.tower-scroll tbody tr.q-out td { opacity: .5; }
+.tower-scroll tbody tr.q-out td:nth-child(3) { opacity: .8; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.tower-scroll td.running { color: var(--ink); }
+.tower-scroll td.running::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px;
+  background: var(--green); box-shadow: 0 0 6px var(--green); animation: fly-dot 1s ease-in-out infinite;
+}
+.tower-scroll td.muted-cell { color: var(--muted); }
+@keyframes fly-dot { 50% { opacity: .35; } }
+.phase-tick {
+  position: absolute; top: -26px; transform: translateX(-50%); font-size: 10px; font-weight: 700; letter-spacing: .04em;
+  color: var(--muted); padding: 0 3px; background: var(--page); line-height: 14px;
+}
+.phase-tick::after { content: ""; position: absolute; left: 50%; top: 14px; width: 1px; height: 26px; background: var(--line-strong); }
+
+/* ---------- Lap duel ---------- */
+.duel { position: fixed; inset: 0; z-index: 7; overflow: auto; background: var(--page); }
+.duel-open body { overflow: hidden; }
+.duel-inner { max-width: 1600px; margin: 0 auto; padding: 24px var(--gutter) 110px; }
+.duel-head { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.duel-head h2 { font-size: 40px; line-height: 1.05; letter-spacing: -.035em; margin-top: 8px; }
+.duel-pick { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+.duel-pick label { display: inline-flex; align-items: center; gap: 10px; }
+.duel-pick select { min-width: 200px; min-height: 44px; }
+.duel-short { display: none; }
+@media (max-width: 480px) {
+  .duel-long, #modeBadge { display: none !important; }
+  .duel-short { display: inline; }
+  .top-actions button { padding-inline: 10px; }
+  .top-actions #theme { width: 40px; min-width: 40px; }
+}
+.duel-swatch { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+.duel-vs { color: var(--muted); font-size: 13px; }
+.duel-close { min-height: 44px; }
+.duel-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+.duel-map canvas { display: block; width: 100%; height: 440px; background: var(--page); }
+.duel-traces { grid-column: 1 / -1; }
+.duel-traces canvas { display: block; width: 100%; height: 360px; padding: 12px 18px 8px; box-sizing: border-box; }
+.duel-side { display: flex; flex-direction: column; }
+.duel-delta { padding: 24px 22px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.duel-delta b { font-size: 56px; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; transition: color .3s; }
+.duel-cars { display: grid; }
+.duel-car {
+  display: grid; grid-template-columns: 90px 80px 56px minmax(0, 1fr); gap: 14px; align-items: center;
+  padding: 14px 22px; border-bottom: 1px solid var(--line);
+}
+.duel-car.finished { opacity: .55; }
+.duel-car small { display: block; font-size: 11px; color: var(--muted); }
+.duel-car b { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.duel-code, .duel-sectors th[scope=row] { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
+.duel-code i, .duel-sectors th i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.duel-pedals { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
+.duel-bar { height: 6px; background: var(--raised); border: 1px solid var(--line); display: block; }
+.duel-bar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .08s linear; }
+.duel-bar.brake i { background: var(--red); }
+.duel-sectors { width: 100%; border-collapse: collapse; margin-top: auto; }
+.duel-sectors th, .duel-sectors td { padding: 12px 10px; text-align: right; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 14px; }
+.duel-sectors th[scope=row] { text-align: left; padding-left: 22px; display: table-cell; }
+.duel-sectors th[scope=row] i { margin-right: 8px; vertical-align: 0; }
+.duel-sectors td:last-child { padding-right: 22px; }
+.duel-sectors td small { display: block; font-size: 11px; color: var(--muted); }
+.duel-sectors td.personal small { color: var(--green); }
+.duel-transport {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
+  display: grid; grid-template-columns: auto minmax(100px, 1fr) auto auto; gap: 16px; align-items: center;
+  padding: 12px max(var(--gutter), calc((100vw - 1600px) / 2 + var(--gutter)));
+  background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+}
+.duel-transport #duelPlay { min-width: 48px; min-height: 48px; background: var(--ink); color: var(--page); border-color: var(--ink); }
+#duelTime { font-size: 15px; min-width: 7ch; text-align: right; }
+@media (max-width: 900px) {
+  .duel-grid { grid-template-columns: minmax(0, 1fr); }
+  .duel-head > * { min-width: 0; }
+  .duel-pick label { min-width: 0; }
+  .duel-pick select { width: 100%; }
+  .duel-map canvas { height: 320px; }
+  .duel-head h2 { font-size: 30px; }
+  .duel-pick { margin-left: 0; width: 100%; }
+  .duel-pick label { flex: 1 1 100%; }
+  .duel-pick select { flex: 1; min-width: 0; }
+  .duel-vs { display: none; }
+  .duel-car { grid-template-columns: 70px 64px 40px minmax(0, 1fr); padding: 12px 14px; gap: 10px; }
+  .duel-delta b { font-size: 42px; }
+  .duel-traces canvas { height: 300px; padding: 8px; }
+  .duel-sectors th, .duel-sectors td { padding: 10px 4px; font-size: 12px; }
+  .duel-sectors th[scope=row] { padding-left: 12px; font-size: 14px; }
+  .duel-sectors th[scope=row] i { margin-right: 5px; }
+  .duel-sectors td:last-child { padding-right: 12px; }
+  .duel-transport { gap: 10px; }
+}
+
 /* ---------- Narrow ---------- */
 @media (min-width: 761px) {
   .mobile-only { display: none; }
@@ -521,7 +615,7 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
 <div class="ambient" aria-hidden="true"></div>
 <header class="top"><div class="top-inner">
   <a class="wordmark" href="/" aria-label="FormulaWatch home"><svg viewBox="0 0 22 22" aria-hidden="true"><rect width="10" height="10" fill="currentColor"/><rect x="12.75" y=".75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x=".75" y="12.75" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="12" y="12" width="10" height="10" fill="currentColor"/></svg>FormulaWatch</a><span class="mode" id="modeBadge" hidden></span>
-  <div class="top-actions"><a class="home-link" href="/">About</a><button id="pickSessionBtn">Sessions</button><button id="theme" aria-label="Switch to light theme" title="Switch theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>
+  <div class="top-actions"><a class="home-link" href="/">About</a><button id="duelBtn" hidden aria-label="Lap duel"><span class="duel-long">Lap duel</span><span class="duel-short">Duel</span></button><button id="pickSessionBtn">Sessions</button><button id="theme" aria-label="Switch to light theme" title="Switch theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div>
 </div></header>
 <div class="session-sticky"><div class="shell session-shell">
   <section class="session" aria-label="Session">
@@ -597,6 +691,48 @@ dialog::backdrop { background: rgba(4,4,6,.72); backdrop-filter: blur(3px); }
   </div>
   <div class="live-controls" id="liveControls" hidden><span class="mode live">LIVE</span><label>Broadcast delay <select id="delay"><option value="3000">3s</option><option value="6000" selected>6s</option><option value="10000">10s</option><option value="20000">20s</option><option value="45000">45s</option></select></label><button id="editToken">Edit token</button></div>
 </footer>
+<section id="duel" class="duel" hidden role="dialog" aria-modal="true" aria-labelledby="duel-title">
+  <div class="duel-inner">
+    <header class="duel-head">
+      <div>
+        <p class="label" id="duelKind">Fastest laps</p>
+        <h2 id="duel-title">Lap duel</h2>
+      </div>
+      <div class="duel-pick">
+        <label><span class="duel-swatch" id="duelSwatchA"></span><select id="duelA" aria-label="First driver"></select></label>
+        <span class="duel-vs">vs</span>
+        <label><span class="duel-swatch" id="duelSwatchB"></span><select id="duelB" aria-label="Second driver"></select></label>
+      </div>
+      <button id="duelClose" class="duel-close" aria-label="Close lap duel">Close</button>
+    </header>
+    <p id="duelState" class="notice" role="status" hidden></p>
+    <div class="duel-grid" id="duelBody" hidden>
+      <section class="panel duel-map">
+        <div class="panel-head"><h3>On track</h3><p class="label" id="duelLapInfo"></p></div>
+        <canvas id="duelMap" role="img" aria-label="Both cars on the same lap"></canvas>
+      </section>
+      <section class="panel duel-side">
+        <div class="duel-delta">
+          <span class="label">Gap at this point</span>
+          <b id="duelDelta">—</b>
+          <span id="duelLeader" class="muted"></span>
+        </div>
+        <div class="duel-cars" id="duelCars"></div>
+        <table class="duel-sectors"><thead><tr><th scope="col"></th><th scope="col">S1</th><th scope="col">S2</th><th scope="col">S3</th><th scope="col">Lap</th></tr></thead><tbody id="duelSectors"></tbody></table>
+      </section>
+      <section class="panel duel-traces">
+        <div class="panel-head"><h3>Telemetry</h3><p class="label">Over one lap, start to finish</p></div>
+        <canvas id="duelTrace" role="img" aria-label="Speed, gap, throttle and brake traces for both laps"></canvas>
+      </section>
+    </div>
+    <div class="duel-transport" id="duelTransport" hidden>
+      <button id="duelPlay" aria-label="Play">▶</button>
+      <input id="duelScrub" type="range" min="0" max="1000" value="0" aria-label="Lap progress">
+      <time id="duelTime" class="mono">0:00.0</time>
+      <select id="duelSpeed" aria-label="Duel playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </div>
+  </div>
+</section>
 <dialog id="sessionDialog" class="panel" aria-labelledby="pickerTitle">
   <form id="sessionForm">
     <div class="dialog-head"><h2 id="pickerTitle">Choose a session</h2><button id="closePicker" type="button" aria-label="Close">×</button></div>
@@ -858,8 +994,142 @@ class Store {
     return /^(race|sprint)$/i.test(s.session_name || '') || /^race$/i.test(s.session_type || '');
   }
 
+  get isQuali() {
+    return /qualifying|shootout/i.test(this.session.session_name || '');
+  }
+
   bump() {
     this.version++;
+  }
+
+  // Q1/Q2/Q3 windows from race control, with red-flag pauses inside each phase.
+  qualiPhases() {
+    if (this._phasesFor === this.raceControl.length) return this._phases;
+    const phases = [];
+    let red = null;
+    for (const m of this.raceControl.rows) {
+      const msg = (m.message || '').toUpperCase();
+      const n = m.qualifying_phase;
+      if (m.category === 'SessionStatus' && n) {
+        if (msg.includes('STARTED') && !phases.some(x => x.n === n)) phases.push({ n, start: m.t, finish: null, reds: [] });
+        else if (msg.includes('FINISHED')) { const ph = phases.find(x => x.n === n); if (ph && ph.finish == null) ph.finish = m.t; }
+      }
+      const cur = phases.at(-1);
+      if (cur && m.category === 'Flag' && (m.scope === 'Track' || m.scope == null)) {
+        if (m.flag === 'RED' && !red && (cur.finish == null || m.t < cur.finish)) { red = { start: m.t, end: null }; cur.reds.push(red); }
+        else if (m.flag === 'GREEN' && red) { red.end = m.t; red = null; }
+      }
+    }
+    phases.sort((a, b) => a.n - b.n);
+    this._phases = phases;
+    this._phasesFor = this.raceControl.length;
+    return phases;
+  }
+
+  // Lap times deleted by race control up to t, as "driver:lap" keys.
+  deletedLaps(t) {
+    const out = new Set();
+    for (const m of this.raceControl.until(t)) {
+      const hit = /CAR (\d+)\b.*\bDELETED\b.*\bLAP (\d+)/i.exec(m.message || '');
+      if (hit) out.add(`${hit[1]}:${hit[2]}`);
+    }
+    return out;
+  }
+
+  // Reorders rows for qualifying: current-phase order, knockout zone and eliminated drivers.
+  applyQuali(rows, t) {
+    const phases = this.qualiPhases();
+    const sprint = /sprint/i.test(this.session.session_name || '');
+    const durations = (sprint ? [12, 10, 8] : [18, 15, 12]).map(m => m * 60_000);
+    const deleted = this.deletedLaps(t);
+    const total = rows.length;
+    const advance = [10 + Math.floor(Math.max(0, total - 10) / 2), 10];
+    for (const r of rows) r.quali = { bests: {}, out: null, danger: false, drop: false, live: null, outLap: false };
+
+    // Session-best S1 so far, to tell a push lap from a cool-down lap once sector 1 is done.
+    const bestS1 = Math.min(...rows.map(r => r.bestSectors[0] || Infinity));
+    for (const r of rows) {
+      const laps = [...(this.laps.get(r.driver.number)?.values() || [])].sort((a, b) => a.lap_number - b.lap_number);
+      for (let i = 0; i < laps.length; i++) {
+        const l = laps[i], next = laps[i + 1];
+        if (Number.isNaN(l.start) || l.start > t || (next && !Number.isNaN(next.start) && next.start <= t)) continue;
+        const span = !l.is_pit_out_lap && l.lap_duration ? l.lap_duration * 1000 : 180_000;
+        if (t >= l.start + span) break;
+        if (l.is_pit_out_lap) { r.quali.outLap = true; break; }
+        const s1 = l.duration_sector_1, s2 = l.duration_sector_2;
+        const elapsed = t - l.start;
+        if (s1 && elapsed >= s1 * 1000 && s1 <= bestS1 * 1.03) {
+          r.quali.live = { lap: l, elapsed, sectors: [s1, s2 && elapsed >= (s1 + s2) * 1000 ? s2 : null, null] };
+        }
+        break;
+      }
+    }
+
+    const phase = phases.filter(x => x.start <= t).at(-1) || null;
+    if (!phase) return { phase: null, remaining: durations[0], advance: null, running: false };
+
+    const phaseBest = (r, ph) => {
+      let best = null;
+      const end = ph.finish ?? Infinity;
+      for (const l of this.laps.get(r.driver.number)?.values() || []) {
+        if (l.is_pit_out_lap || !l.lap_duration || Number.isNaN(l.start) || Number.isNaN(l.end)) continue;
+        if (l.start < ph.start || l.start > end || l.end > t) continue;
+        if (deleted.has(`${r.driver.number}:${l.lap_number}`)) continue;
+        if (!best || l.lap_duration < best.lap_duration) best = l;
+      }
+      return best;
+    };
+    let order = new Map(rows.map((r, i) => [r.driver.number, i]));
+    let active = rows.slice();
+    const outGroups = [];
+    let current = [];
+    phases.forEach((ph, i) => {
+      if (ph.start > t) return;
+      const ranked = active.map(r => ({ r, best: phaseBest(r, ph) }))
+        .sort((a, b) => (a.best?.lap_duration ?? Infinity) - (b.best?.lap_duration ?? Infinity) ||
+          order.get(a.r.driver.number) - order.get(b.r.driver.number));
+      ranked.forEach(x => { x.r.quali.bests[ph.n] = x.best; });
+      order = new Map(ranked.map((x, k) => [x.r.driver.number, k]));
+      const nextStarted = phases[i + 1] && phases[i + 1].start <= t;
+      const settled = nextStarted || (ph.finish != null && t >= ph.finish + 150_000);
+      if (i < 2 && settled && ph !== phase) {
+        const keep = ranked.slice(0, advance[i]);
+        const gone = ranked.slice(advance[i]);
+        gone.forEach(x => { x.r.quali.out = ph.n; x.r.best = x.best; });
+        outGroups.unshift(gone.map(x => x.r));
+        active = keep.map(x => x.r);
+      } else if (ph === phase) {
+        current = ranked;
+        if (i < 2 && settled) {
+          // Phase over, next not started yet: show the knockout result.
+          ranked.slice(advance[i]).forEach(x => { x.r.quali.out = ph.n; });
+        }
+      }
+    });
+    current.forEach(x => { x.r.best = x.best; });
+    const idx = phases.indexOf(phase);
+    const cut = idx < 2 ? advance[idx] : null;
+    const finalRows = [...current.map(x => x.r), ...outGroups.flat()];
+    const leader = current[0]?.best?.lap_duration;
+    let prev = leader;
+    finalRows.forEach((r, k) => {
+      r.position = k + 1;
+      const b = r.best?.lap_duration;
+      if (!r.quali.out || r.quali.out === phase.n) {
+        r.gap = b && leader ? b - leader : null;
+        r.interval = b && prev ? b - prev : null;
+        if (b) prev = b;
+      } else { r.gap = null; r.interval = null; }
+      if (cut && !r.quali.out) { r.quali.danger = k >= cut; r.quali.drop = k === cut - 1; }
+    });
+    rows.splice(0, rows.length, ...finalRows);
+
+    const until = Math.min(t, phase.finish ?? t);
+    let paused = 0;
+    for (const red of phase.reds) paused += Math.max(0, Math.min(red.end ?? until, until) - red.start);
+    const remaining = phase.finish != null && t >= phase.finish ? 0 : Math.max(0, durations[idx] - (until - phase.start - paused));
+    const redNow = phase.reds.some(red => red.start <= t && (red.end == null || red.end > t));
+    return { phase: phase.n, remaining, advance: cut, running: remaining > 0, paused: redNow, finished: phase.finish != null && t >= phase.finish };
   }
 
   series(map, n) {
@@ -1043,6 +1313,7 @@ class Store {
       }
     }
 
+    const quali = this.isQuali ? this.applyQuali(rows, t) : null;
     const leaderLap = rows.reduce((m, r) => Math.max(m, r.lap), 0);
     let qualiPhase = null;
     for (const m of this.raceControl.until(t)) if (m.qualifying_phase) qualiPhase = m.qualifying_phase;
@@ -1053,6 +1324,7 @@ class Store {
       fastest,
       leaderLap,
       qualiPhase,
+      quali,
       track: this.trackStatus(t),
       sectors: this.sectorFlags(t),
       blue: this.blueFlags(t),
@@ -1812,6 +2084,8 @@ async function loadSession(session, { live = false, offset = null, driver = null
   els.raceControl.replaceChildren();
   $('controlEmpty').hidden = false;
   els.lapTicks.replaceChildren();
+  $('duelBtn').hidden = true;
+  if (duel.open) closeDuel();
   $('flagMarks').replaceChildren();
   $('flagTip').hidden = true;
   map.reset();
@@ -1896,6 +2170,7 @@ async function loadSession(session, { live = false, offset = null, driver = null
     feed.seek(state.playhead);
     drawLapTicks();
     drawFlagMarks();
+    $('duelBtn').hidden = false;
     setPlaying(true);
     void loadOutline(feed);
   }
@@ -1945,6 +2220,19 @@ function setAmbient(level) {
   if (level === 'green') ambientTimer = setTimeout(() => root.removeAttribute('data-track-fresh'), 6000);
 }
 
+function fmtCountdown(msLeft) {
+  const sec = Math.ceil(msLeft / 1000);
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+}
+function runningCell(cell, text, kind) {
+  cell.className = [cell.dataset.detail, kind].filter(Boolean).join(' ');
+  cell.dataset.time = '';
+  cell.dataset.kind = kind;
+  cell.removeAttribute('aria-label');
+  cell.title = '';
+  cell.textContent = text;
+}
+
 function updateShare() {
   const feed = state.feed;
   if (!feed || !Number.isFinite(feed.start)) return;
@@ -1987,6 +2275,8 @@ function renderTower(snap, best) {
   const before = reducedMotion.matches || mobile.matches ? null : new Map([...state.rowEls].map(([n, r]) => [n, r.row.offsetTop]));
   const oldFocus = els.tower.contains(document.activeElement) ? document.activeElement : null;
   let cursor = els.tower.firstElementChild;
+  // Fastest sector currently set on track, so only one live sector can be purple.
+  const liveBest = [0, 1, 2].map(i => Math.min(...snap.rows.map(r => r.quali?.live?.sectors[i] ?? Infinity)));
   for (const r of snap.rows) {
     const d = r.driver;
     keep.add(d.number);
@@ -2039,19 +2329,33 @@ function renderTower(snap, best) {
         c[0].append(change);
       }
     }
-    const out = r.result && (r.result.dnf || r.result.dns || r.result.dsq) &&
+    const out = !r.quali && r.result && (r.result.dnf || r.result.dns || r.result.dsq) &&
       (snap.track === 'CHEQUERED' || (r.last && snap.t - r.last.end > 180_000));
-    setText(c[2], out ? (r.result.dsq ? 'DSQ' : r.result.dns ? 'DNS' : 'DNF') :
+    const q = r.quali;
+    row.classList.toggle('q-out', !!q?.out);
+    row.classList.toggle('q-danger', !!q?.danger);
+    row.classList.toggle('q-drop', !!q?.drop);
+    row.classList.toggle('q-flying', !!q?.live);
+    setText(c[2], q?.out ? `Out Q${q.out}` : out ? (r.result.dsq ? 'DSQ' : r.result.dns ? 'DNS' : 'DNF') :
       r.position === 1 ? (snap.isRace ? 'LEADER' : fmtLap(r.best?.lap_duration)) : fmtGap(r.gap) || '—');
     setText(c[3], fmtGap(r.interval) || '—');
     const tyreMarkup = tyreRing(r.stint?.compound) + `<span class="age" title="Tyre age in laps">${r.tyreAge ?? '—'}</span>`;
     if (entry.tyre !== tyreMarkup) c[4].innerHTML = entry.tyre = tyreMarkup;
     setText(c[5], String(r.pits));
-    timingCell(c[6], r.last?.lap_duration, snap.fastest?.lap_duration, r.best?.lap_duration);
+    if (q?.live) runningCell(c[6], fmtLap(q.live.elapsed / 1000).replace(/\d\d$/, ''), 'running');
+    else if (q?.outLap) runningCell(c[6], 'Out lap', 'muted-cell');
+    else timingCell(c[6], r.last?.lap_duration, snap.fastest?.lap_duration, r.best?.lap_duration);
     timingCell(c[7], r.best?.lap_duration, snap.fastest?.lap_duration, r.best?.lap_duration);
     sectors.forEach((key, i) => {
       const cell = c[8+i];
-      const value = r.last?.[key];
+      const value = q?.live ? q.live.sectors[i] : r.last?.[key];
+      if (q?.live && value == null) { runningCell(cell, '—', 'muted-cell'); return; }
+      if (q?.live) {
+        // A sector just set on track can beat the bests, so compare instead of matching exactly.
+        const ob = Math.min(best[i]?.time ?? Infinity, liveBest[i]), pb = r.bestSectors[i] ?? Infinity;
+        timingCell(cell, value, value <= ob ? value : ob, value <= pb ? value : pb);
+        return;
+      }
       timingCell(cell, value, best[i]?.time, r.bestSectors[i]);
       if (state.playing && !reducedMotion.matches && Number.isFinite(value) &&
           entry.lastLap != null && r.last.lap_number === entry.lastLap + 1 &&
@@ -2123,8 +2427,13 @@ function updateUi() {
   state.blue = snap.blue;
   document.documentElement.toggleAttribute('data-blue', state.selected != null && snap.blue.has(state.selected));
   const total = snap.isRace ? Math.max(0, ...[...feed.store.results.values()].map(r => r.number_of_laps || 0)) : 0;
-  setText(els.lapCounter.previousElementSibling, snap.qualiPhase && !snap.isRace ? 'Phase' : 'Lap');
-  if (snap.qualiPhase && !snap.isRace) setText(els.lapCounter, `Q${snap.qualiPhase}`);
+  setText(els.lapCounter.previousElementSibling, snap.quali ? 'Qualifying' : snap.qualiPhase && !snap.isRace ? 'Phase' : 'Lap');
+  if (snap.quali) {
+    const q = snap.quali;
+    const clock = q.phase ? (q.finished ? 'Finished' : q.paused ? 'Red flag ' + fmtCountdown(q.remaining) : fmtCountdown(q.remaining)) : 'Not started';
+    const markup = `${q.phase ? 'Q' + q.phase : '—'} <small>${clock}</small>`;
+    if (els.lapCounter.innerHTML !== markup) els.lapCounter.innerHTML = markup;
+  } else if (snap.qualiPhase && !snap.isRace) setText(els.lapCounter, `Q${snap.qualiPhase}`);
   else if (snap.leaderLap && total) {
     const markup = `${Math.min(snap.leaderLap,total)} <small>/ ${total}</small>`;
     if (els.lapCounter.innerHTML !== markup) els.lapCounter.innerHTML = markup;
@@ -2133,8 +2442,10 @@ function updateUi() {
   const sStart = ms(feed.session.date_start);
   const sEnd = ms(feed.session.date_end);
   const first = feed.store.earliestTime();
-  setText(els.clockLabel, snap.isRace ? localTime(t) : 'Remaining');
-  setText(els.clock, snap.isRace ? fmtClock(t - (Number.isFinite(first) ? first : sStart)) : fmtClock(Math.max(0, sEnd - t)));
+  // Qualifying shows its phase countdown beside the Q number, so this clock shows time of day and session time.
+  setText(els.clockLabel, snap.isRace || snap.quali ? localTime(t) : 'Remaining');
+  setText(els.clock, snap.isRace ? fmtClock(t - (Number.isFinite(first) ? first : sStart)) :
+    snap.quali ? fmtClock(Math.max(0, t - sStart)) : fmtClock(Math.max(0, sEnd - t)));
   const weather = snap.weather;
   els.weather.innerHTML = weather ? [
     ['Air', weather.air_temperature, true], ['Track', weather.track_temperature], ['Rain', weather.rainfall ? 'Yes' : 'No'],
@@ -2334,6 +2645,15 @@ function drawLapTicks() {
     i.title = `Lap ${l.lap_number}`;
     frag.appendChild(i);
   }
+  if (feed.store.isQuali) {
+    for (const ph of feed.store.qualiPhases()) {
+      const b = document.createElement('b');
+      b.className = 'phase-tick';
+      b.style.left = `${((ph.start - feed.start) / span) * 100}%`;
+      b.textContent = 'Q' + ph.n;
+      frag.appendChild(b);
+    }
+  }
   els.lapTicks.appendChild(frag);
 }
 
@@ -2451,6 +2771,457 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+// ---------- Lap duel: two fastest laps raced head to head ----------
+const duel = {
+  open: false, playing: false, tau: 0, speed: 1, last: 0, laps: [null, null], token: 0,
+  map: $('duelMap'), trace: $('duelTrace'),
+};
+
+function duelCandidates() {
+  const feed = state.feed;
+  const store = feed.store;
+  const deleted = store.deletedLaps(Infinity);
+  const out = [];
+  for (const [n, laps] of store.laps) {
+    let best = null;
+    for (const l of laps.values()) {
+      if (l.is_pit_out_lap || !l.lap_duration || !Number.isFinite(l.end) || l.lap_number < 1) continue;
+      if (deleted.has(`${n}:${l.lap_number}`)) continue;
+      if (!best || l.lap_duration < best.lap_duration) best = l;
+    }
+    const d = store.drivers.get(n);
+    if (best && d) out.push({ n, d, lap: best });
+  }
+  return out.sort((a, b) => a.lap.lap_duration - b.lap.lap_duration);
+}
+
+function openDuel() {
+  const feed = state.feed;
+  if (!feed || feed.mode !== 'replay') return;
+  setPlaying(false);
+  const list = duelCandidates();
+  if (list.length < 2) { notice('Not enough completed laps to compare yet.'); return; }
+  const phaseOf = l => {
+    if (!feed.store.isQuali) return '';
+    const ph = feed.store.qualiPhases().find(x => l.start >= x.start && (x.finish == null || l.start <= x.finish));
+    return ph ? ` · Q${ph.n}` : '';
+  };
+  const options = list.map(c => `<option value="${c.n}">${esc(c.d.code)} · ${fmtLap(c.lap.lap_duration)}${phaseOf(c.lap)}</option>`).join('');
+  $('duelA').innerHTML = options;
+  $('duelB').innerHTML = options;
+  // Default to the current top two in qualifying, otherwise the two fastest laps.
+  let a = list[0].n, b = list[1].n;
+  const rows = state.rows || [];
+  if (feed.store.isQuali && rows.length > 1) {
+    const top = rows.map(r => r.driver.number).filter(n => list.some(c => c.n === n));
+    if (top.length > 1) [a, b] = top;
+  }
+  if (state.selected != null && list.some(c => c.n === state.selected) && state.selected !== a) b = a, a = state.selected;
+  $('duelA').value = a;
+  $('duelB').value = b;
+  setText($('duelKind'), feed.store.isQuali ? 'Qualifying · fastest valid laps' : 'Fastest laps');
+  duel.open = true;
+  $('duel').hidden = false;
+  document.documentElement.classList.add('duel-open');
+  $('duelClose').focus();
+  loadDuel();
+}
+
+function closeDuel() {
+  duel.open = false;
+  duel.playing = false;
+  duel.token++;
+  $('duel').hidden = true;
+  document.documentElement.classList.remove('duel-open');
+  $('duelBtn').focus();
+}
+
+async function loadDuel() {
+  const feed = state.feed;
+  const token = ++duel.token;
+  const list = duelCandidates();
+  const pick = [Number($('duelA').value), Number($('duelB').value)].map(n => list.find(c => c.n === n));
+  duel.playing = false;
+  duel.tau = 0;
+  setDuelPlaying(false);
+  $('duelBody').hidden = true;
+  $('duelTransport').hidden = true;
+  const state_ = $('duelState');
+  if (pick[0].n === pick[1].n) { state_.hidden = false; setText(state_, 'Pick two different drivers.'); return; }
+  state_.hidden = false;
+  setText(state_, 'Loading both laps…');
+  try {
+    const laps = await Promise.all(pick.map(c => fetchDuelLap(feed, c)));
+    if (token !== duel.token) return;
+    duel.laps = laps;
+    // Teammates share a colour, so the second car switches to white.
+    const sameColour = colourDistance(laps[0].colour, laps[1].colour) < 60;
+    laps[1].draw = sameColour ? getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() : laps[1].colour;
+    laps[0].draw = laps[0].colour;
+    $('duelSwatchA').style.background = laps[0].draw;
+    $('duelSwatchB').style.background = laps[1].draw;
+    anchorToSectors(laps[0], laps[1]);
+    duel.delta = buildDeltaCurve(laps[0], laps[1]);
+    state_.hidden = true;
+    $('duelBody').hidden = false;
+    $('duelTransport').hidden = false;
+    renderDuelStatic();
+    drawDuel();
+  } catch (e) {
+    if (token !== duel.token) return;
+    setText(state_, e?.message === 'short' ? 'OpenF1 has no position data for one of these laps.' : errorText(e));
+  }
+}
+
+async function fetchDuelLap(feed, c) {
+  const params = { driver_number: c.n, 'date>=': new Date(c.lap.start - 500).toISOString(), 'date<': new Date(c.lap.end + 500).toISOString() };
+  const [loc, car] = await Promise.all([feed.req('location', params, 5), feed.req('car_data', params, 5)]);
+  const pts = loc.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && (p.x || p.y))
+    .map(p => ({ t: ms(p.date) - c.lap.start, x: p.x, y: p.y }))
+    .filter(p => p.t >= -300 && p.t <= c.lap.lap_duration * 1000 + 300)
+    .sort((a, b) => a.t - b.t);
+  if (pts.length < 40) throw new Error('short');
+  let d = 0;
+  pts[0].d = 0;
+  for (let i = 1; i < pts.length; i++) {
+    d += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    pts[i].d = d;
+  }
+  for (const p of pts) p.f = d ? p.d / d : 0;
+  const lapMs = c.lap.lap_duration * 1000;
+  const tel = car.map(x => ({ t: ms(x.date) - c.lap.start, speed: x.speed, throttle: x.throttle, brake: x.brake, gear: x.n_gear, drs: x.drs }))
+    .filter(x => x.t >= 0 && x.t <= lapMs).sort((a, b) => a.t - b.t);
+  const lap = { n: c.n, driver: c.d, colour: c.d.colour, row: c.lap, lapMs, pts, tel };
+  for (const x of tel) x.f = fracAt(lap, x.t);
+  return lap;
+}
+
+function colourDistance(a, b) {
+  const rgb = h => { const m = /#?([0-9a-f]{6})/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : [0, 0, 0]; };
+  const [x, y] = [rgb(a), rgb(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+// Interpolates a sorted array by key, returning [index, weight].
+function seekSorted(arr, key, v) {
+  let lo = 0, hi = arr.length - 1;
+  if (v <= arr[0][key]) return [0, 0];
+  if (v >= arr[hi][key]) return [hi - 1, 1];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (arr[mid][key] <= v) lo = mid; else hi = mid; }
+  const span = arr[hi][key] - arr[lo][key] || 1;
+  return [lo, (v - arr[lo][key]) / span];
+}
+function fracAt(lap, t) {
+  const [i, w] = seekSorted(lap.pts, 't', t);
+  return lap.pts[i].f + (lap.pts[i + 1].f - lap.pts[i].f) * w;
+}
+function timeAt(lap, f) {
+  const [i, w] = seekSorted(lap.pts, 'f', f);
+  return lap.pts[i].t + (lap.pts[i + 1].t - lap.pts[i].t) * w;
+}
+function posAt(lap, t) {
+  const [i, w] = seekSorted(lap.pts, 't', Math.min(t, lap.lapMs));
+  const a = lap.pts[i], b = lap.pts[i + 1];
+  return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w };
+}
+function telAt(lap, t) {
+  if (!lap.tel.length) return null;
+  const [i, w] = seekSorted(lap.tel, 't', Math.min(t, lap.lapMs));
+  return w < 0.5 ? lap.tel[i] : lap.tel[Math.min(i + 1, lap.tel.length - 1)];
+}
+// GPS path lengths differ slightly between cars, so lap progress is pinned to the official
+// sector times: both cars reach each sector line at the same progress value, and the gap there
+// matches the timing screens exactly.
+function anchorToSectors(a, b) {
+  const own = lap => {
+    const s1 = lap.row.duration_sector_1, s2 = lap.row.duration_sector_2;
+    const times = [0, s1 && s1 * 1000, s1 && s2 && (s1 + s2) * 1000, lap.lapMs];
+    return times.map(t => (Number.isFinite(t) ? fracAt(lap, t) : null));
+  };
+  const ownA = own(a), ownB = own(b);
+  const usable = [0, 1, 2, 3].filter(i => ownA[i] != null && ownB[i] != null);
+  const ref = usable.map(i => ownA[i]);
+  const span = ref.at(-1) - ref[0] || 1;
+  const refNorm = ref.map(f => (f - ref[0]) / span);
+  for (const [lap, mine] of [[a, ownA], [b, ownB]]) {
+    const knots = usable.map(i => mine[i]);
+    const remap = f => {
+      if (f <= knots[0]) return 0;
+      if (f >= knots.at(-1)) return 1;
+      let k = 0;
+      while (k < knots.length - 2 && f > knots[k + 1]) k++;
+      const w = (f - knots[k]) / (knots[k + 1] - knots[k] || 1);
+      return refNorm[k] + w * (refNorm[k + 1] - refNorm[k]);
+    };
+    for (const p of lap.pts) p.f = remap(p.f);
+    for (const x of lap.tel) x.f = fracAt(lap, x.t);
+  }
+}
+
+// Positive values mean the first driver is ahead at that point of the lap.
+function buildDeltaCurve(a, b) {
+  const raw = [];
+  for (let k = 0; k <= 400; k++) {
+    const f = k / 400;
+    raw.push({ f, d: (timeAt(b, f) - timeAt(a, f)) / 1000 });
+  }
+  // GPS jitter makes the raw gap noisy; a short centred average keeps the shape and sector values.
+  const win = 6;
+  return raw.map((p, i) => {
+    if (i === 0 || i === raw.length - 1) return p;
+    let sum = 0, n = 0;
+    for (let j = Math.max(0, i - win); j <= Math.min(raw.length - 1, i + win); j++) { sum += raw[j].d; n++; }
+    return { f: p.f, d: sum / n };
+  });
+}
+function deltaAt(f) {
+  const [i, w] = seekSorted(duel.delta, 'f', f);
+  return duel.delta[i].d + (duel.delta[i + 1].d - duel.delta[i].d) * w;
+}
+
+function renderDuelStatic() {
+  const [a, b] = duel.laps;
+  setText($('duelLapInfo'), `${a.driver.code} lap ${a.row.lap_number} · ${b.driver.code} lap ${b.row.lap_number}`);
+  const keys = ['duration_sector_1', 'duration_sector_2', 'duration_sector_3'];
+  const cell = (v, o) => {
+    if (!Number.isFinite(v)) return '<td>—</td>';
+    const diff = Number.isFinite(o) ? v - o : null;
+    const cls = diff == null ? '' : diff < 0 ? 'personal' : diff > 0 ? '' : '';
+    return `<td class="${cls}">${fmtLap(v)}${diff != null && diff !== 0 ? `<small>${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(3)}</small>` : ''}</td>`;
+  };
+  $('duelSectors').innerHTML = [a, b].map((lap, i) => {
+    const other = [a, b][1 - i].row;
+    return `<tr><th scope="row"><i style="background:${lap.draw}"></i>${esc(lap.driver.code)}</th>${keys.map(k => cell(lap.row[k], other[k])).join('')}${cell(lap.row.lap_duration, other.lap_duration)}</tr>`;
+  }).join('');
+  $('duelCars').innerHTML = [a, b].map((lap, i) => `
+    <div class="duel-car" data-i="${i}">
+      <span class="duel-code"><i style="background:${lap.draw}"></i>${esc(lap.driver.code)}</span>
+      <span><small>Speed</small><b data-k="speed">—</b></span>
+      <span><small>Gear</small><b data-k="gear">—</b></span>
+      <span class="duel-pedals"><small>Throttle</small><span class="duel-bar"><i data-k="thr"></i></span><small>Brake</small><span class="duel-bar brake"><i data-k="brk"></i></span></span>
+    </div>`).join('');
+}
+
+function duelTransform(canvas, pts, pad) {
+  const W = canvas.width, H = canvas.height;
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const b = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  const k = Math.min((W - pad * 2) / (b.maxX - b.minX || 1), (H - pad * 2) / (b.maxY - b.minY || 1));
+  const ox = (W - (b.maxX - b.minX) * k) / 2, oy = (H - (b.maxY - b.minY) * k) / 2;
+  return p => ({ x: ox + (p.x - b.minX) * k, y: H - (oy + (p.y - b.minY) * k) });
+}
+
+function sizeCanvas(c) {
+  const r = c.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return dpr;
+}
+
+function drawDuel() {
+  if (!duel.open || !duel.laps[0]) return;
+  const [a, b] = duel.laps;
+  const cs = getComputedStyle(document.documentElement);
+  const col = n => cs.getPropertyValue('--' + n).trim();
+  const tau = duel.tau;
+
+  // Map
+  const mc = duel.map;
+  const dpr = sizeCanvas(mc);
+  const ctx = mc.getContext('2d');
+  ctx.clearRect(0, 0, mc.width, mc.height);
+  const tf = duelTransform(mc, a.pts, 30 * dpr);
+  ctx.beginPath();
+  a.pts.forEach((p, i) => { const q = tf(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = col('line'); ctx.lineWidth = 14 * dpr; ctx.stroke();
+  ctx.strokeStyle = col('track'); ctx.lineWidth = 8 * dpr; ctx.stroke();
+  // Trails: the last few seconds of each car.
+  for (const lap of [b, a]) {
+    ctx.beginPath();
+    let started = false;
+    for (const p of lap.pts) {
+      if (p.t < tau - 4000 || p.t > Math.min(tau, lap.lapMs)) continue;
+      const q = tf(p);
+      started ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+      started = true;
+    }
+    ctx.strokeStyle = lap.draw; ctx.globalAlpha = .55; ctx.lineWidth = 4 * dpr; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  for (const lap of [b, a]) {
+    const q = tf(posAt(lap, tau));
+    ctx.beginPath(); ctx.arc(q.x, q.y, 7 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = lap.draw; ctx.fill();
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = col('page'); ctx.stroke();
+    // First driver labelled above, second below, so the names never sit on top of each other.
+    const ly = q.y + (lap === a ? -14 : 14) * dpr;
+    ctx.font = `700 ${12 * dpr}px ${col('sans')}`;
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4 * dpr; ctx.strokeStyle = col('page');
+    ctx.strokeText(lap.driver.code, q.x + 10 * dpr, ly);
+    ctx.fillStyle = col('ink'); ctx.fillText(lap.driver.code, q.x + 10 * dpr, ly);
+  }
+
+  // Readouts
+  const fa = fracAt(a, Math.min(tau, a.lapMs)), fb = fracAt(b, Math.min(tau, b.lapMs));
+  const d = deltaAt(Math.max(fa, fb));
+  const lead = d >= 0 ? a : b, trail = lead === a ? b : a;
+  const gap = Math.abs(d);
+  const done = tau >= Math.max(a.lapMs, b.lapMs);
+  if (done) {
+    const diff = (b.lapMs - a.lapMs) / 1000;
+    setText($('duelDelta'), diff === 0 ? 'Dead heat' : `${diff > 0 ? a.driver.code : b.driver.code} by ${Math.abs(diff).toFixed(3)}`);
+    setText($('duelLeader'), 'Final lap time difference');
+  } else {
+    setText($('duelDelta'), tau < 300 ? '0.000' : `+${gap.toFixed(3)}`);
+    setText($('duelLeader'), tau < 300 ? 'Side by side at the line' : `${lead.driver.code} ahead of ${trail.driver.code}`);
+  }
+  $('duelDelta').style.color = done || tau < 300 ? '' : lead.draw;
+  for (const [i, lap] of [a, b].entries()) {
+    const el = $('duelCars').querySelector(`[data-i="${i}"]`);
+    const x = telAt(lap, tau);
+    el.querySelector('[data-k="speed"]').textContent = x ? `${x.speed}` : '—';
+    el.querySelector('[data-k="gear"]').textContent = x ? (x.gear === 0 ? 'N' : x.gear) : '—';
+    el.querySelector('[data-k="thr"]').style.width = `${x ? Math.max(0, Math.min(100, x.throttle)) : 0}%`;
+    el.querySelector('[data-k="brk"]').style.width = `${x && x.brake > 0 ? 100 : 0}%`;
+    el.classList.toggle('finished', tau >= lap.lapMs);
+  }
+  const total = Math.max(a.lapMs, b.lapMs);
+  if (document.activeElement !== $('duelScrub')) $('duelScrub').value = Math.round((tau / total) * 1000);
+  setText($('duelTime'), fmtLap(Math.min(tau, total) / 1000).replace(/\d\d$/, ''));
+
+  drawDuelTrace(fa, fb, col);
+}
+
+function drawDuelTrace(fa, fb, col) {
+  const [a, b] = duel.laps;
+  const c = duel.trace;
+  const dpr = sizeCanvas(c);
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const left = 64 * dpr, right = 16 * dpr, top = 10 * dpr;
+  const plotW = W - left - right;
+  const bands = [
+    { key: 'speed', label: 'Speed', unit: 'km/h', h: .44, min: 0, max: Math.max(320, ...a.tel.map(x => x.speed), ...b.tel.map(x => x.speed)) },
+    { key: 'delta', label: 'Gap', unit: 's', h: .22 },
+    { key: 'throttle', label: 'Throttle', unit: '%', h: .19, min: 0, max: 100 },
+    { key: 'brake', label: 'Brake', unit: '', h: .15, min: 0, max: 100 },
+  ];
+  const usable = H - top - 8 * dpr;
+  let y = top;
+  const X = f => left + f * plotW;
+  ctx.font = `500 ${11 * dpr}px ${col('sans')}`;
+  ctx.textBaseline = 'middle';
+  // Sector boundaries from the first driver's lap.
+  const s1 = a.row.duration_sector_1, s2 = a.row.duration_sector_2;
+  const marks = [s1 && fracAt(a, s1 * 1000), s1 && s2 && fracAt(a, (s1 + s2) * 1000)].filter(Number.isFinite);
+  for (const band of bands) {
+    const h = usable * band.h - 6 * dpr;
+    ctx.fillStyle = col('muted');
+    ctx.textAlign = 'left';
+    ctx.fillText(band.label, 0, y + 10 * dpr);
+    ctx.strokeStyle = col('line');
+    ctx.lineWidth = dpr;
+    ctx.strokeRect(left + .5, y + .5, plotW, h);
+    for (const m of marks) { ctx.beginPath(); ctx.moveTo(X(m), y); ctx.lineTo(X(m), y + h); ctx.stroke(); }
+    if (band.key === 'delta') {
+      const ext = Math.max(0.05, ...duel.delta.map(p => Math.abs(p.d)));
+      const Y = v => y + h / 2 - (v / ext) * (h / 2 - 4 * dpr);
+      ctx.beginPath(); ctx.moveTo(left, Y(0)); ctx.lineTo(left + plotW, Y(0)); ctx.strokeStyle = col('line-strong'); ctx.stroke();
+      // Above the line: first driver ahead. Below: second driver ahead.
+      for (const [lap, sign] of [[a, 1], [b, -1]]) {
+        ctx.beginPath();
+        ctx.moveTo(X(0), Y(0));
+        for (const p of duel.delta) ctx.lineTo(X(p.f), Y(sign > 0 ? Math.max(0, p.d) : Math.min(0, p.d)));
+        ctx.lineTo(X(1), Y(0));
+        ctx.closePath();
+        ctx.fillStyle = lap.draw; ctx.globalAlpha = .35; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      ctx.beginPath();
+      duel.delta.forEach((p, i) => (i ? ctx.lineTo(X(p.f), Y(p.d)) : ctx.moveTo(X(p.f), Y(p.d))));
+      ctx.strokeStyle = col('ink'); ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+      ctx.fillStyle = col('muted');
+      ctx.fillText(`${a.driver.code} ahead`, left + 6 * dpr, y + 10 * dpr);
+      ctx.fillText(`${b.driver.code} ahead`, left + 6 * dpr, y + h - 10 * dpr);
+    } else {
+      const Y = v => y + h - ((v - band.min) / (band.max - band.min)) * (h - 4 * dpr) - 2 * dpr;
+      for (const lap of [b, a]) {
+        ctx.beginPath();
+        lap.tel.forEach((x, i) => {
+          const v = band.key === 'brake' ? (x.brake > 0 ? 100 : 0) : x[band.key];
+          i ? ctx.lineTo(X(x.f), Y(v)) : ctx.moveTo(X(x.f), Y(v));
+        });
+        ctx.strokeStyle = lap.draw; ctx.lineWidth = (lap === a ? 2 : 1.5) * dpr; ctx.stroke();
+      }
+      if (band.key === 'speed') {
+        ctx.fillStyle = col('muted');
+        ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(band.max)), left - 8 * dpr, y + 8 * dpr);
+        ctx.fillText('0', left - 8 * dpr, y + h - 6 * dpr);
+      }
+    }
+    y += usable * band.h;
+  }
+  // Sector labels and cursors.
+  ctx.fillStyle = col('muted');
+  ctx.textAlign = 'center';
+  const edges = [0, ...marks, 1];
+  for (let i = 0; i < edges.length - 1; i++) ctx.fillText(`S${i + 1}`, X((edges[i] + edges[i + 1]) / 2), top + 10 * dpr);
+  for (const [f, lap] of [[fb, b], [fa, a]]) {
+    ctx.beginPath(); ctx.moveTo(X(f), top); ctx.lineTo(X(f), H - 8 * dpr);
+    ctx.strokeStyle = lap.draw; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+  }
+}
+
+function setDuelPlaying(p) {
+  duel.playing = p;
+  $('duelPlay').textContent = p ? '❚❚' : '▶';
+  $('duelPlay').setAttribute('aria-label', p ? 'Pause' : 'Play');
+  duel.last = performance.now();
+  if (p) requestAnimationFrame(duelFrame);
+}
+function duelFrame(now) {
+  if (!duel.open || !duel.playing) return;
+  const total = Math.max(duel.laps[0].lapMs, duel.laps[1].lapMs);
+  duel.tau = Math.min(total, duel.tau + (now - duel.last) * duel.speed);
+  duel.last = now;
+  drawDuel();
+  if (duel.tau >= total) { setDuelPlaying(false); return; }
+  requestAnimationFrame(duelFrame);
+}
+
+$('duelBtn').onclick = openDuel;
+$('duelClose').onclick = closeDuel;
+$('duelA').onchange = $('duelB').onchange = loadDuel;
+$('duelPlay').onclick = () => {
+  if (!duel.laps[0]) return;
+  const total = Math.max(duel.laps[0].lapMs, duel.laps[1].lapMs);
+  if (duel.tau >= total) duel.tau = 0;
+  setDuelPlaying(!duel.playing);
+};
+$('duelScrub').oninput = () => {
+  if (!duel.laps[0]) return;
+  duel.tau = ($('duelScrub').value / 1000) * Math.max(duel.laps[0].lapMs, duel.laps[1].lapMs);
+  drawDuel();
+};
+$('duelSpeed').onchange = () => (duel.speed = Number($('duelSpeed').value));
+new ResizeObserver(() => drawDuel()).observe($('duelBody'));
+document.addEventListener('keydown', (e) => {
+  if (!duel.open) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeDuel(); return; }
+  if (e.code === 'Space' && !e.target.closest('select, input, button')) {
+    e.preventDefault(); e.stopImmediatePropagation(); $('duelPlay').click();
+  }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('select, input') && duel.laps[0]) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const total = Math.max(duel.laps[0].lapMs, duel.laps[1].lapMs);
+    const step = (e.shiftKey ? 100 : 1000) * (e.key === 'ArrowLeft' ? -1 : 1);
+    duel.tau = Math.max(0, Math.min(total, duel.tau + step));
+    drawDuel();
+  }
+}, true);
+
 requestAnimationFrame(frame);
 
 
