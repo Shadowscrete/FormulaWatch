@@ -144,10 +144,10 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-size: .92em; }
 }
 .browser-bar .spacer { width: 39px; }
 .hero .browser-bar { height: 40px; padding: 0 14px; }
-.shot { display: block; width: 100%; height: auto; aspect-ratio: 1424 / 900; object-fit: cover; object-position: left top; }
+.shot { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; object-fit: cover; object-position: left top; }
 .media-caption { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; font-size: 13px; color: var(--ink-3); }
 
-/* Native-scale crop of the full replay capture (1440 x 1700). */
+/* Native-scale crop of the full replay capture (1440 x 2731). */
 .m-only { display: none; }
 .crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
 .crop img {
@@ -230,29 +230,20 @@ kbd {
 .quote-card .who { margin-top: 0; }
 .quote-note { margin-top: 24px; font-size: 14px; color: var(--ink-3); }
 
-/* ---------- Pricing ---------- */
-.plans { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 80px; align-items: stretch; }
-.plan { position: relative; padding: 36px; display: flex; flex-direction: column; }
-.plan-glow {
-  position: absolute; left: 50%; top: 50%; width: 150%; height: 135%; transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgba(200,48,58,.5), rgba(200,48,58,.16) 55%, transparent);
-  z-index: -1; pointer-events: none;
+/* ---------- Free ---------- */
+.free-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 96px; align-items: start; }
+.free-grid .h2 .l { display: block; }
+.free-grid .intro { margin-top: 20px; max-width: 24em; }
+.free-list { border-top: 1px solid var(--hairline); }
+.free-list li {
+  display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; align-items: baseline;
+  padding: 28px 0; border-bottom: 1px solid var(--hairline);
 }
-.plan.recommended { border-color: #4a4b52; background: var(--surface-hi); isolation: auto; }
-.plan-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 26px; }
-.plan-name { font-size: 18px; font-weight: 500; }
-.badge { padding: 4px 9px; font-size: 12px; font-weight: 600; letter-spacing: .02em; background: var(--inverse); color: var(--inverse-ink); }
-.price { display: flex; align-items: baseline; gap: 10px; margin-top: 28px; }
-.price-num { font-size: 56px; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-.price-unit { font-size: 15px; color: var(--ink-3); }
-.plan-sum { margin-top: 14px; color: var(--ink-2); min-height: 3.1em; }
-.plan .btn { margin-top: 28px; }
-.plan-list { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--hairline); display: grid; gap: 14px; }
-.plan-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; font-size: 15px; color: var(--ink-2); }
-.plan-list svg { width: 18px; height: 18px; margin-top: 2px; }
-.plan-list li.no { color: var(--ink-3); }
-.plan-foot { margin-top: auto; padding-top: 28px; font-size: 13px; color: var(--ink-3); }
-.plans-wrap { position: relative; }
+.free-num { font-size: 40px; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.free-list b { display: block; font-size: 20px; font-weight: 500; letter-spacing: -.01em; margin-bottom: 6px; }
+.free-list li > span:last-child { color: var(--ink-2); }
+.free-list li b { color: var(--ink); }
+.free-note { margin-top: 24px; font-size: 14px; color: var(--ink-3); max-width: 44em; }
 
 /* ---------- FAQ ---------- */
 .faq-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 96px; align-items: start; }
@@ -312,8 +303,7 @@ details[open] .plus::after { transform: rotate(0deg); }
   .feature, .feature.flip { grid-template-columns: 1fr; gap: 48px; }
   .feature.flip .feature-media { order: 0; justify-content: flex-start; }
   .feature-copy { max-width: 600px; }
-  .process-grid, .faq-grid { grid-template-columns: 1fr; gap: 56px; }
-  .plans { grid-template-columns: 1fr; max-width: 560px; }
+  .process-grid, .faq-grid, .free-grid { grid-template-columns: 1fr; gap: 56px; }
   .feed-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .feed:nth-child(-n+3) { border-bottom: 1px solid var(--hairline); }
   .closing .wrap { flex-direction: column; align-items: flex-start; }
@@ -374,10 +364,10 @@ details[open] .plus::after { transform: rotate(0deg); }
   .quote-grid { margin-top: 48px; gap: 16px; }
   .quote-card { padding: 28px 24px; }
   .quote-card p { font-size: 17px; }
-  .plans { margin-top: 56px; gap: 16px; }
-  .plan { padding: 28px 24px; }
-  .plan-sum { min-height: 0; }
   .faq-list summary { font-size: 17px; padding: 20px 0; }
+  .free-list li { grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 22px 0; }
+  .free-num { font-size: 28px; }
+  .free-list b { font-size: 18px; }
   .faq-list .answer { padding-right: 0; }
   .closing .wrap { padding-top: 72px; padding-bottom: 72px; gap: 32px; }
   .closing .actions { flex-wrap: wrap; width: 100%; }
@@ -404,7 +394,7 @@ details[open] .plus::after { transform: rotate(0deg); }
     <nav class="nav" id="nav" aria-label="Primary">
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
-      <a href="#pricing">Pricing</a>
+      <a href="#free">Free</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="header-actions">
@@ -454,11 +444,11 @@ details[open] .plus::after { transform: rotate(0deg); }
           <picture>
             <source media="(max-width: 600px)" srcset="assets/replay-phone.png" width="390" height="844">
             <img class="shot" src="assets/replay-hero.png" width="1440" height="900"
-                 alt="FormulaWatch replay of lap 25 of the 2023 Singapore Grand Prix: timing tower with Sainz leading Russell and Norris, track map of Marina Bay, fastest lap and best sectors.">
+                 alt="FormulaWatch replay of lap 24 of the 2023 Singapore Grand Prix: timing tower with Sainz leading Russell and Norris, track map of Marina Bay, fastest lap and best sectors.">
           </picture>
         </div>
         <figcaption class="media-caption">
-          <span>2023 Singapore Grand Prix, lap 25 of 62, on replay</span>
+          <span>2023 Singapore Grand Prix, lap 24 of 62, on replay</span>
           <span>Archived OpenF1 data</span>
         </figcaption>
       </figure>
@@ -491,15 +481,15 @@ details[open] .plus::after { transform: rotate(0deg); }
       <div class="feature-list">
         <article class="feature">
           <figure class="feature-media">
-            <div class="browser" style="--w:776">
+            <div class="browser" style="--w:785">
               <div class="browser-bar" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div><div class="url">Timing tower</div><div class="spacer"></div></div>
-              <div class="crop d-only" style="--w:776;--h:556;--x:32;--y:196">
-                <img src="assets/replay-full.png" width="1440" height="1700" loading="lazy"
-                     alt="Timing tower at lap 25 with position, gap, interval, tyre, pit stops, last lap, best lap and three sector times for each driver.">
+              <div class="crop d-only" style="--w:785;--h:652;--x:24;--y:218">
+                <img src="assets/replay-full.png" width="1440" height="2731" loading="lazy"
+                     alt="Timing tower at lap 24 with position, gap, interval, tyre, pit stops, last lap, best lap and three sector times for each driver.">
               </div>
-              <div class="crop m-only" style="--iw:390;--w:390;--h:515;--x:0;--y:265">
+              <div class="crop m-only" style="--iw:390;--w:390;--h:497;--x:0;--y:281">
                 <img src="assets/replay-phone.png" width="390" height="844" loading="lazy"
-                     alt="Timing tower on a phone at lap 25: Sainz leads, with his interval, pit stops, best lap and sector times expanded below.">
+                     alt="Timing tower on a phone at lap 24: Sainz leads, with his interval, pit stops, best lap and sector times expanded below.">
               </div>
             </div>
           </figure>
@@ -517,10 +507,10 @@ details[open] .plus::after { transform: rotate(0deg); }
 
         <article class="feature flip">
           <figure class="feature-media">
-            <div class="browser" style="--w:584">
+            <div class="browser" style="--w:591">
               <div class="browser-bar" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div><div class="url">Track map</div><div class="spacer"></div></div>
-              <div class="crop" style="--w:584;--h:636;--x:824;--y:196">
-                <img src="assets/replay-full.png" width="1440" height="1700" loading="lazy"
+              <div class="crop" style="--w:591;--h:682;--x:825;--y:218">
+                <img src="assets/replay-full.png" width="1440" height="2731" loading="lazy"
                      alt="Track map of Marina Bay with each car plotted in its team colour, Sainz highlighted, and fastest lap and best sector panels below.">
               </div>
             </div>
@@ -539,11 +529,11 @@ details[open] .plus::after { transform: rotate(0deg); }
 
         <article class="feature">
           <figure class="feature-media">
-            <div class="browser" style="--w:584">
+            <div class="browser" style="--w:591">
               <div class="browser-bar" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div><div class="url">Tyre strategy</div><div class="spacer"></div></div>
-              <div class="crop" style="--w:584;--h:558;--x:824;--y:845">
-                <img src="assets/replay-full.png" width="1440" height="1700" loading="lazy"
-                     alt="Tyre strategy timeline for laps 1 to 25: most drivers started on mediums and switched to hards, while Leclerc started on softs.">
+              <div class="crop" style="--w:591;--h:613;--x:825;--y:916">
+                <img src="assets/replay-full.png" width="1440" height="2731" loading="lazy"
+                     alt="Tyre strategy timeline for laps 1 to 24: most drivers started on mediums and switched to hards, while Leclerc started on softs.">
               </div>
             </div>
           </figure>
@@ -635,56 +625,25 @@ details[open] .plus::after { transform: rotate(0deg); }
     </div>
   </section>
 
-  <!-- Pricing -->
-  <section class="band" id="pricing" aria-labelledby="pricing-title">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2" id="pricing-title"><span class="l">Free to watch.</span> <span class="l">Live when you need it.</span></h2>
-        <p class="intro">FormulaWatch costs nothing. Live timing uses your own OpenF1 access, which OpenF1 sells separately.</p>
+  <!-- Free -->
+  <section class="band" id="free" aria-labelledby="free-title">
+    <div class="wrap free-grid">
+      <div>
+        <h2 class="h2" id="free-title"><span class="l">Free to use.</span> <span class="l">No catch.</span></h2>
+        <p class="intro">FormulaWatch doesn’t cost anything. There are no plans to pick and nothing to pay for.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="f1-live-tracker.html">Open the tracker
+            <svg class="arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </a>
+        </div>
       </div>
-      <div class="plans">
-        <article class="card plan">
-          <div class="plan-head"><h3 class="plan-name">Live</h3></div>
-          <div class="price"><span class="price-num">$0</span><span class="price-unit">plus your OpenF1 plan</span></div>
-          <p class="plan-sum">Follow a session while it runs, using a paid OpenF1 access token.</p>
-          <a class="btn btn-outline btn-block" href="f1-live-tracker.html">Connect a token</a>
-          <ul class="plan-list">
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Live timing, laps and stints</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Live race control and weather</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Token kept in memory, never saved</li>
-            <li class="no"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10" stroke="#d6d6d5" stroke-width="1.6"/></svg>No live car positions (OpenF1 doesn’t publish them)</li>
-          </ul>
-          <p class="plan-foot">Requires an OpenF1 subscription.</p>
-        </article>
-
-        <article class="card plan recommended" aria-label="Replay, recommended">
-          <div class="plan-glow" aria-hidden="true"></div>
-          <div class="plan-head"><h3 class="plan-name">Replay</h3><span class="badge">Recommended</span></div>
-          <div class="price"><span class="price-num">$0</span><span class="price-unit">no account</span></div>
-          <p class="plan-sum">Every session since 2023, with the full map and controls.</p>
-          <a class="btn btn-primary btn-block" href="f1-live-tracker.html">Start a replay</a>
-          <ul class="plan-list">
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Practice, sprint, qualifying and races</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Track map with every car</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Variable speed and keyboard seeking</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Share links to an exact moment</li>
-          </ul>
-          <p class="plan-foot">Where most people start.</p>
-        </article>
-
-        <article class="card plan">
-          <div class="plan-head"><h3 class="plan-name">Self-host</h3></div>
-          <div class="price"><span class="price-num">$0</span><span class="price-unit">your machine</span></div>
-          <p class="plan-sum">Run the tracker yourself. One file, no dependencies to install.</p>
-          <a class="btn btn-outline btn-block" href="#faq">How to run it</a>
-          <ul class="plan-list">
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Everything in Replay and Live</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Opens directly from disk</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Optional local server with Node 18+</li>
-            <li><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#faf8f9" stroke-width="1.6"/></svg>Data still comes from OpenF1</li>
-          </ul>
-          <p class="plan-foot">Run it with <code>npm start</code>.</p>
-        </article>
+      <div>
+        <ul class="free-list">
+          <li><span class="free-num">$0</span><span><b>No account</b>Open the tracker and pick a race. Nothing to sign up for.</span></li>
+          <li><span class="free-num">$0</span><span><b>No subscription</b>Every replay since 2023, with the map, strategy and controls.</span></li>
+          <li><span class="free-num">$0</span><span><b>No ads</b>The screen is for timing, not banners.</span></li>
+        </ul>
+        <p class="free-note">Live timing is the one exception: OpenF1 sells access tokens for live data. FormulaWatch itself never charges, and replays don’t need a token.</p>
       </div>
     </div>
   </section>
@@ -763,7 +722,7 @@ details[open] .plus::after { transform: rotate(0deg); }
         <ul>
           <li><a href="f1-live-tracker.html">Open tracker</a></li>
           <li><a href="#features">Features</a></li>
-          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#free">Free to use</a></li>
         </ul>
       </nav>
       <nav class="footer-col" aria-labelledby="f-help">
